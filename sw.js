@@ -1,5 +1,5 @@
-/* SUKIMA PLAN service worker — アプリ本体をキャッシュしてオフラインでも起動 */
-const V='sukima-plan-v3';   // アプリを更新したら v2, v3… に変える
+/* SUKIMA PLAN service worker — アプリ本体をキャッシュしてオフラインでも起動 + 通知の受信 */
+const V='sukima-plan-v4';   // アプリを更新したら v5, v6… に変える
 const ASSETS=['./','./ai_project.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(V).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
@@ -16,5 +16,25 @@ self.addEventListener('fetch',e=>{
       return res;
     }).catch(()=>hit||caches.match('./ai_project.html'));
     return hit||net;
+  }));
+});
+
+/* ---- 通知（サーバーからのWeb Push） ---- */
+self.addEventListener('push',e=>{
+  let d={};
+  try{d=e.data?e.data.json():{}}catch(_){d={body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'SUKIMA PLAN',{
+    body:d.body||'',tag:d.tag||undefined,icon:'icon-192.png',badge:'icon-192.png',
+    data:{url:d.url||'./ai_project.html'}
+  }));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=(e.notification.data&&e.notification.data.url)||'./ai_project.html';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    for(const c of list){
+      if('focus' in c){c.postMessage({go:url});return c.focus()}   // 開いているアプリがあれば、そこで該当画面へ
+    }
+    return self.clients.openWindow(url);
   }));
 });

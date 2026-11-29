@@ -1,0 +1,14 @@
+name = "sukima-push"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[triggers]
+crons = ["* * * * *"]          # 毎分、時刻が来た通知を送る
+
+[[kv_namespaces]]
+binding = "KV"
+id = "ここに wrangler kv namespace create で出たIDを貼る"
+
+[vars]
+VAPID_SUBJECT = "mailto:あなたのメールアドレス"   # 例: mailto:taro@example.com （Apple端末への配信に必要）
+# ALLOWED_ORIGIN = "https://あなたのユーザー名.github.io"   # 任意: アプリの公開元だけに限定したいとき
