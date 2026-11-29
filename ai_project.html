@@ -376,6 +376,13 @@ body.sideopen #side{transform:none}
 #toast{width:max-content;max-width:92vw}
 #clk{z-index:70}
 body.vm #habitBar{display:none}
+/* ToDoのメモ */
+.in.memo{display:block;width:100%;resize:none;line-height:1.5;font-size:15px}
+.tmemo{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--tx);min-height:3em}
+.tdr.hm{cursor:pointer}
+.tdr.open{align-items:flex-start;padding-top:12px;padding-bottom:12px}
+.tdr.open .tmemo{display:block}
+.tdr.open .tt{white-space:normal}
 /* カレンダーを少し小さく */
 .cc{aspect-ratio:auto;min-height:38px;font-size:17px}
 .calg,.cald{gap:3px}
@@ -402,8 +409,8 @@ body.vm #habitBar{display:none}
 .dgc b{font:700 40px/1.05 ui-monospace,Menlo,Consolas,monospace;min-width:2ch;text-align:center;color:var(--gold)}
 .dgs{font:700 36px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--gold);padding-bottom:4px}
 .dg.z .dgc b,.dg.z .dgs{opacity:.35}
-.tbt .ib{font-size:12px;padding:6px 7px;color:var(--bw)}
-#smartWrap.ed .mic,#smartWrap.ed #hint,#smartWrap.ed #recent{display:none}
+.tbt .ib{font-size:11px;padding:6px 4px;color:var(--bw)}
+#smartWrap.ed .mic,#smartWrap.ed #hint{display:none}
 </style>
 </head>
 <body>
@@ -486,7 +493,6 @@ body.vm #habitBar{display:none}
   <div id="smartWrap">
     <div class="inrow"><input class="in" id="smart" type="text" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="mic" type="button" id="micS" aria-label="音声入力">音声</button></div>
     <div class="hint" id="hint"></div>
-    <div class="chips" id="recent"></div>
   </div>
   <div id="fields"></div>
   <div class="warn" id="conf"></div>
@@ -584,7 +590,7 @@ const md=k=>{const d=parseISO(k);return `${d.getMonth()+1}/${d.getDate()}(${WD[d
 
 /* ================= データ ================= */
 const NOTIF0={on:false,lead:10,rv:true,rvT:1260,url:'',cid:''};
-function defaults(){return{ver:2,events:[],spans:[],templates:[],todos:[],recent:[],skips:[],autoWeeks:[],autoApply:false,wx:{loc:'',at:0,days:{}},members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},todoKeep:2,notif:{...NOTIF0}}}
+function defaults(){return{ver:2,events:[],spans:[],templates:[],todos:[],skips:[],autoWeeks:[],autoApply:false,wx:{loc:'',at:0,days:{}},members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},todoKeep:2,notif:{...NOTIF0}}}
 /* v2 への移行: 時間割(1〜10限)の廃止・旧「実施の記録」を新しい振り返りへ */
 function migrateV2(o){
   const tk=todayK(),ttIds=new Set((o.templates||[]).filter(t=>t.tt).map(t=>t.id));
@@ -602,6 +608,7 @@ function fixS(o){
   if(!o.wx)o.wx={loc:'',at:0,days:{}};
   if(!Array.isArray(o.habits))o.habits=[];
   if(!Array.isArray(o.spans))o.spans=[];
+  delete o.recent;
   if(!o.reviews||typeof o.reviews!=='object')o.reviews={};
   if(![1,2,3].includes(o.todoKeep))o.todoKeep=2;
   o.notif=Object.assign({...NOTIF0},o.notif||{});
@@ -816,11 +823,13 @@ function fmtDur(ms){
 }
 const fmtMin=m=>!m?'未設定':m>=60?(m%60?`${Math.floor(m/60)}時間${m%60}分`:`${m/60}時間`):`${m}分`;
 const LVN={1:'最優先',2:'高',3:'中',4:'低'};
+const TDOPEN=new Set();
 function renderTodo(){
   const items=S.todos.map(t=>({t,i:todoInfo(t)}));
   items.sort((a,b)=>(a.t.done-b.t.done)||(a.i.slack===b.i.slack?a.t.created-b.t.created:a.i.slack<b.i.slack?-1:1));
   let h='';
   for(const {t,i} of items){
+    const hasMemo=!!(t.memo&&t.memo.trim()),op=hasMemo&&TDOPEN.has(t.id);
     const over=t.due&&i.rem<0;
     let dueTxt='期限なし';
     if(t.due){const k=t.due.slice(0,10),tm=t.due.slice(11,16);dueTxt=md(k)+(tm==='23:59'?'':' '+tm)}
@@ -833,18 +842,19 @@ function renderTodo(){
     let purge='';
     if(over){const dl=Math.ceil((i.dueTs+S.todoKeep*7*864e5-Date.now())/864e5);if(dl<=3)purge=` ・ <span class="purge">あと${Math.max(dl,1)}日で自動削除</span>`}
     const lv=t.done?4:i.lv;
-    h+=`<div class="tdr lv${lv} ${t.done?'done':''}" data-id="${t.id}">`+
+    h+=`<div class="tdr lv${lv} ${t.done?'done':''}${hasMemo?' hm':''}${op?' open':''}" data-id="${t.id}">`+
       `<button class="ck" data-a="done" aria-label="完了">${t.done?'✓':''}</button>`+
       `<div class="tb"><div class="tt">${esc(t.title)}</div><div class="tm">`+
       (t.done?'':`<span class="pb lv${lv}">${over?'期限切れ':LVN[lv]}</span>`)+
-      `${dueTxt}${t.dur?` ・ ${fmtMin(t.dur)}`:''}${rem?' ・ '+rem:''}${by}${purge}</div></div>`+
+      `${dueTxt}${t.dur?` ・ ${fmtMin(t.dur)}`:''}${rem?' ・ '+rem:''}${by}${purge}${hasMemo&&!op?' ・ メモ':''}</div>${hasMemo?`<div class="tmemo">${esc(t.memo)}</div>`:''}</div>`+
       `<div class="tbt"><button class="ib" data-a="plan" title="空き時間に予定として入れる">予定化</button>`+
       `<button class="ib" data-a="edit" title="編集">編集</button><button class="ib" data-a="del" title="削除">削除</button></div></div>`;
   }
   $('#todoList').innerHTML=h||'<div class="none" style="margin-top:18px">✓</div>';
 }
 $('#todoList').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');
+  if(!b){const r=e.target.closest('.tdr.hm');if(r){const id=r.dataset.id;TDOPEN.has(id)?TDOPEN.delete(id):TDOPEN.add(id);renderTodo()}return}
   const row=b.closest('.tdr'),t=S.todos.find(x=>x.id===row.dataset.id);if(!t)return;
   const a=b.dataset.a;
   if(a==='done'){t.done=!t.done;t.doneAt=t.done?Date.now():0;commit()}
@@ -889,7 +899,7 @@ function addTdQuick(){
   if(!title){inp.classList.add('shake');setTimeout(()=>inp.classList.remove('shake'),350);inp.focus();return}
   inp.blur();openTQ({title});
 }
-function openTQ(o){TQ={title:o.title,due:o.due||'',dueT:o.dueT||'',dur:Math.min(DUR_MAX,o.dur||0),calY:null,calM:null};renderTQ();$('#tq').classList.remove('hide')}
+function openTQ(o){TQ={title:o.title,due:o.due||'',dueT:o.dueT||'',dur:Math.min(DUR_MAX,o.dur||0),memo:o.memo||'',calY:null,calM:null};renderTQ();$('#tq').classList.remove('hide')}
 function closeTQ(){$('#tq').classList.add('hide');TQ=null}
 function renderTQ(){
   const q=TQ;
@@ -899,8 +909,10 @@ function renderTQ(){
     `<div class="lbl">期限</div><div class="chips"><button type="button" class="chip${!q.due?' on':''}" data-qd="none">期限なし</button></div>`+
     `<div style="margin-top:8px">${calHTML(q.calY,q.calM,k=>k===q.due,()=>false)}</div>`+
     (q.due?`<div class="lbl">期限の時刻</div><div class="chips"><button type="button" class="chip" data-qt="1">${q.dueT||'指定なし（23:59まで）'}</button>${q.dueT?'<button type="button" class="chip" data-qt="x">✕</button>':''}</div>`:'')+
-    `<div class="lbl">所要時間</div>`+durDG(q.dur);
+    `<div class="lbl">所要時間</div>`+durDG(q.dur)+
+    `<div class="lbl">メモ</div><textarea class="in memo" id="tqMemo" rows="3" maxlength="600">${esc(q.memo||'')}</textarea>`;
 }
+$('#tqBody').addEventListener('input',e=>{if(e.target.id==='tqMemo'&&TQ)TQ.memo=e.target.value});
 $('#tqBody').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!TQ)return;const d=b.dataset,q=TQ;
   if(d.cd){q.due=d.cd}
@@ -913,7 +925,7 @@ $('#tqBody').addEventListener('click',e=>{
 });
 $('#tqOk').onclick=()=>{
   const q=TQ;if(!q)return;snap();
-  S.todos.push({id:uid(),title:q.title,due:q.due?q.due+'T'+(q.dueT||'23:59'):'',dur:Math.max(0,Math.min(DUR_MAX,q.dur||0)),done:false,created:Date.now()});
+  S.todos.push({id:uid(),title:q.title,due:q.due?q.due+'T'+(q.dueT||'23:59'):'',dur:Math.max(0,Math.min(DUR_MAX,q.dur||0)),memo:(q.memo||'').trim(),done:false,created:Date.now()});
   $('#tdTitle').value='';closeTQ();commit();toast('✓');
 };
 $('#tqX').onclick=closeTQ;
@@ -1021,7 +1033,7 @@ function mkV(mode,o={}){
     return{title:o.title||'',date,start:s,end:o.end??Math.min(s+60,1440),cat:o.cat||'other',pv:!!o.pv,nt:o.nt,span:!!o.span,to:o.to||''};
   }
   if(mode==='tpl')return{title:o.title||'',days:o.days||[],start:o.start??540,end:o.end??630,cat:o.cat||'study',from:o.from||'',to:o.to||''};
-  return{title:o.title||'',due:o.due||'',dueT:o.dueT||'',dur:o.dur||0};
+  return{title:o.title||'',due:o.due||'',dueT:o.dueT||'',dur:o.dur||0,memo:o.memo||''};
 }
 function openSheet(o={}){
   if(viewAs!=='me')setView('me');
@@ -1047,7 +1059,7 @@ function openEdit(type,id){
   }else{
     const t=S.todos.find(x=>x.id===id);if(!t)return;
     const tm=t.due?t.due.slice(11,16):'';
-    openSheet({mode:'todo',edit:{type,id},v:{title:t.title,due:t.due?t.due.slice(0,10):'',dueT:tm==='23:59'?'':tm,dur:t.dur}});
+    openSheet({mode:'todo',edit:{type,id},v:{title:t.title,due:t.due?t.due.slice(0,10):'',dueT:tm==='23:59'?'':tm,dur:t.dur,memo:t.memo||''}});
   }
 }
 function closeSheet(){$('#sheet').classList.add('hide');SH=null;document.activeElement&&document.activeElement.blur()}
@@ -1062,12 +1074,6 @@ function setModeUI(){
   $('#delBtn').style.display=ed?'':'none';
   $('#save2').style.display=(!ed&&SH.mode==='tpl')?'':'none';
   $('#saveBtn').textContent=ed?'保存':SH.mode==='tpl'?'登録＋反映':'登録';
-  renderRecent();
-}
-function renderRecent(){
-  const box=$('#recent');
-  if(SH.edit||SH.mode==='todo'||!S.recent.length){box.innerHTML='';return}
-  box.innerHTML=S.recent.slice(0,8).map((r,i)=>`<button type="button" class="chip" data-r="${i}">${esc(r.title)}</button>`).join('');
 }
 function setMode(mode){
   const v=SH.v;SH.mode=mode;
@@ -1094,7 +1100,8 @@ function buildFields(){
     h=`<div class="lbl">期限</div><div class="chips"><button type="button" class="chip" data-due="-1">期限なし</button></div>`+
       `<div id="cal" style="margin-top:8px"></div>`+
       `<div class="row3"><div class="fl">期限の時刻<button type="button" class="in tbtn" id="f-dueT" data-clk="dueT"></button></div></div>`+
-      `<div class="lbl">所要時間</div><div id="durBox"></div>`;
+      `<div class="lbl">所要時間</div><div id="durBox"></div>`+
+      `<div class="lbl">メモ</div><textarea class="in memo" id="f-memo" rows="3" maxlength="600" autocomplete="off"></textarea>`;
   }
   $('#fields').innerHTML=h;syncFields();
 }
@@ -1116,7 +1123,7 @@ function syncFields(){
   const tx=(id,val)=>{const e=document.getElementById(id);if(e)e.textContent=val};
   if(SH.mode==='event'||SH.mode==='tpl'){tx('f-start',fmtT(v.start));tx('f-end',fmtT(v.end))}
   else{
-    tx('f-dueT',v.dueT||'—');
+    tx('f-dueT',v.dueT||'—');{const mm=document.getElementById('f-memo');if(mm&&document.activeElement!==mm)mm.value=v.memo||''}
     const db=document.getElementById('durBox');if(db)db.innerHTML=durDG(v.dur);
     $$('#fields [data-due]').forEach(b=>b.classList.toggle('on',!v.due));
   }
@@ -1140,6 +1147,7 @@ function checkConflict(){
   const x=S.events.filter(e=>e.date===v.date&&e.id!==id&&e.start<v.end&&e.end>v.start);
   c.textContent=x.length?'重複: '+x.slice(0,3).map(e=>`${e.title} ${fmtT(e.start)}-${fmtT(e.end)}`).join(' / '):'';
 }
+$('#fields').addEventListener('input',e=>{if(e.target.id==='f-memo')SH.v.memo=e.target.value});
 $('#fields').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const v=SH.v,d=b.dataset;
   if(d.clk){openClockFor(d.clk);return}
@@ -1165,10 +1173,6 @@ $('#fields').addEventListener('click',e=>{
   else if(d.due!=null){v.due='';v.dueT=''}
   else if(d.term!=null){v.from='';v.to='';SH.calT='from'}
   syncFields();
-});
-$('#recent').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const r=S.recent[+b.dataset.r],v=SH.v;if(!r)return;
-  v.title=r.title;$('#smart').value=r.title;v.cat=r.cat;SH.catManual=true;v.start=r.start;v.end=r.end;syncFields();
 });
 function applyParsed(p){
   const v=SH.v,m=SH.mode;
@@ -1214,10 +1218,6 @@ $('#delBtn').onclick=()=>{
   }else if(ed.type==='todo'){snap();S.todos=S.todos.filter(x=>x.id!==ed.id);closeSheet();commit();toast('ToDoを削除しました')}
   else{closeSheet();deleteTemplate(ed.id)}
 };
-function remember(v){
-  S.recent=S.recent.filter(r=>r.title!==v.title);
-  S.recent.unshift({title:v.title,cat:v.cat,start:v.start,end:v.end});S.recent=S.recent.slice(0,12);
-}
 function saveSheet(applyTpl){
   const v=SH.v,title=v.title.trim(),m=SH.mode;
   if(!title){const f=$('#smart');f.classList.add('shake');setTimeout(()=>f.classList.remove('shake'),350);f.focus();return}
@@ -1239,7 +1239,7 @@ function saveSheet(applyTpl){
       const d1=v.date;closeSheet();commit();setSel(d1);toast('✓ '+md(d1)+' '+fmtT(v.start)+'–'+fmtT(v.end));return;
     }
     if(SH.edit){const e=S.events.find(x=>x.id===SH.edit.id);if(e){Object.assign(e,{title,cat:v.cat,date:v.date,start:v.start,end:v.end});if(v.nt!=null)e.nt=v.nt;else delete e.nt;if(v.pv)e.pv=true;else delete e.pv}}
-    else{const ne={id:uid(),title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(v.nt!=null)ne.nt=v.nt;S.events.push(ne);remember({title,cat:v.cat,start:v.start,end:v.end})}
+    else{const ne={id:uid(),title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(v.nt!=null)ne.nt=v.nt;S.events.push(ne)}
     const d=v.date;closeSheet();commit();setSel(d);
     toast('✓ '+md(d)+' '+fmtT(v.start)+'–'+fmtT(v.end));
   }else if(m==='tpl'){
@@ -1255,7 +1255,7 @@ function saveSheet(applyTpl){
       old.forEach(e=>{const d=parseISO(e.date);if(t.days.includes(d.getDay())&&inPeriod(t,d))S.events.push({id:uid(),title:t.title,cat:t.cat,date:e.date,start:t.start,end:t.end,tid:id})});
       closeSheet();commit();toast('✓ 更新');renderMgrIfOpen();return;
     }
-    id=uid();S.templates.push(Object.assign({id},data));remember({title,cat:v.cat,start:v.start,end:v.end});
+    id=uid();S.templates.push(Object.assign({id},data));
     let n=0,label='今週';
     if(applyTpl){
       if(data.from&&data.to&&(parseISO(data.to)-parseISO(data.from))/864e5<=400){n=applyRange(parseISO(data.from),parseISO(data.to),id);label='期間内'}
@@ -1267,7 +1267,7 @@ function saveSheet(applyTpl){
   }else{
     snap();
     const due=v.due?v.due+'T'+(v.dueT||'23:59'):'';
-    const data={title,due,dur:Math.max(0,Math.min(DUR_MAX,Math.round((+v.dur||0)/5)*5))};
+    const data={title,due,dur:Math.max(0,Math.min(DUR_MAX,Math.round((+v.dur||0)/5)*5)),memo:(v.memo||'').trim()};
     if(SH.edit){const t=S.todos.find(x=>x.id===SH.edit.id);if(t)Object.assign(t,data)}
     else S.todos.push(Object.assign({id:uid(),done:false,created:Date.now()},data));
     closeSheet();commit();toast('✓');
