@@ -7,11 +7,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-title" content="SUKIMA PLAN">
+<meta name="apple-mobile-web-app-title" content="Acta">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="dark">
-<title>SUKIMA PLAN</title>
+<title>Agenda & Acta</title>
 <style>
 :root{--bg:#000000;--bw:#deb887;--sea:#8b0000;--ind:#191970;--gold:#ffd700;--tx:#fffafa;--mut:rgba(255,250,250,.62);--line:rgba(255,250,250,.16)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1514,7 +1514,7 @@ document.addEventListener('keydown',e=>{
 function renderAll(){renderMonth();renderWeek();renderDay();renderTodo();renderFreeBox();renderHabits();renderRates()}
 let lastR=Date.now();
 /* ================= パスコードロック（3桁・端末内のみ） ================= */
-const APP_NAME='SUKIMA PLAN',LOCK_KEY='uniplan_lock',LA_KEY='uniplan_la',LOCK_GRACE=5*60000,LOCK_MAX=5,LOCK_WAIT=30*60000;
+const APP_NAME='Agenda & Acta',LOCK_KEY='uniplan_lock',LA_KEY='uniplan_la',LOCK_GRACE=5*60000,LOCK_MAX=5,LOCK_WAIT=30*60000;
 const lkGet=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'null')}catch(_){return null}};
 const lkPut=c=>{try{c?localStorage.setItem(LOCK_KEY,JSON.stringify(c)):localStorage.removeItem(LOCK_KEY)}catch(_){}};
 const lkSeen=()=>{try{localStorage.setItem(LA_KEY,String(Date.now()))}catch(_){}};
@@ -2379,7 +2379,7 @@ async function toggleNotif(){
   renderMgrIfOpen();
 }
 async function testNotif(){
-  const nt=S.notif,it={title:'SUKIMA PLAN',body:'通知のテストです',tag:'test',url:'./ai_project.html'};
+  const nt=S.notif,it={title:'Agenda & Acta',body:'通知のテストです',tag:'test',url:'./ai_project.html'};
   if(nt.on&&nt.url&&nt.cid&&nt.srv){
     try{await api('/test',{cid:nt.cid});toast('サーバーからテスト通知を送りました',false);return}
     catch(_){toast('サーバーに接続できませんでした。この端末から通知します',false)}
@@ -2474,7 +2474,7 @@ function icsFold(line){
 }
 function buildICS(){
   const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SUKIMA PLAN//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:SUKIMA PLAN'];
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda & Acta//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:Agenda & Acta'];
   S.events.forEach(e=>{
     L.push('BEGIN:VEVENT','UID:'+e.id+'@sukima-plan','DTSTAMP:'+stamp,'DTSTART:'+icsDT(e.date,e.start),'DTEND:'+icsDT(e.date,e.end),
       'SUMMARY:'+icsEsc(e.title),'DESCRIPTION:'+icsEsc((CATS[e.cat]||CATS.other).n),'END:VEVENT');
@@ -2639,8 +2639,8 @@ async function makeCode(){
   $('#ppOut').innerHTML=ppOutHTML();
 }
 async function shareCode(){
-  const text=`${S.me.name} — SUKIMA PLAN\n${ppCode}`;
-  if(navigator.share){try{await navigator.share({title:'SUKIMA PLAN',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const text=`${S.me.name} — Agenda & Acta\n${ppCode}`;
+  if(navigator.share){try{await navigator.share({title:'Agenda & Acta',text});return}catch(e){if(e&&e.name==='AbortError')return}}
   toast((await copyText(text))?'✓ コピーしました':'コピーできませんでした',false);
 }
 async function importShare(text){

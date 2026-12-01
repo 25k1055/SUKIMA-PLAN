@@ -1,4 +1,5 @@
-SUKIMA PLAN（アプリ版）
+Agenda & Acta（アプリ版）
+  予定（agenda）が、記録（acta）になる。ホーム画面の表示名は「Acta」。旧称 SUKIMA PLAN（URL・保存データは従来のまま）
 
 ■ フォルダの中身
   ai_project.html        アプリ本体
@@ -25,7 +26,7 @@ SUKIMA PLAN（アプリ版）
      iPhone(Safari): 共有ボタン → 「ホーム画面に追加」
 
 ■ 更新するとき
-  ai_project.html を差し替え、sw.js の V（'sukima-plan-v8'）を v9, v10… に変えてアップロード。
+  ai_project.html を差し替え、sw.js の V（'sukima-plan-v9'）を v10, v11… に変えてアップロード。
 
 ■ データについて
   予定などの保存先はブラウザ内で、開くURLごとに別になります。

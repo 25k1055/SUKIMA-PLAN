@@ -1,5 +1,5 @@
-/* SUKIMA PLAN service worker — アプリ本体をキャッシュしてオフラインでも起動 + 通知の受信 */
-const V='sukima-plan-v8';   // アプリを更新したら v8, v9… に変える
+/* Agenda & Acta service worker — アプリ本体をキャッシュしてオフラインでも起動 + 通知の受信 */
+const V='sukima-plan-v9';   // アプリを更新したら v8, v9… に変える
 const ASSETS=['./','./ai_project.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(V).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
@@ -23,7 +23,7 @@ self.addEventListener('fetch',e=>{
 self.addEventListener('push',e=>{
   let d={};
   try{d=e.data?e.data.json():{}}catch(_){d={body:e.data?e.data.text():''}}
-  e.waitUntil(self.registration.showNotification(d.title||'SUKIMA PLAN',{
+  e.waitUntil(self.registration.showNotification(d.title||'Agenda & Acta',{
     body:d.body||'',tag:d.tag||undefined,icon:'icon-192.png',badge:'icon-192.png',
     data:{url:d.url||'./ai_project.html'}
   }));

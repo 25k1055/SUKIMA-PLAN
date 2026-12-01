@@ -1,7 +1,7 @@
 {
- "name": "SUKIMA PLAN",
- "short_name": "SUKIMA",
- "description": "大学生のためのスケジュール管理",
+ "name": "Agenda & Acta",
+ "short_name": "Acta",
+ "description": "予定（agenda）が、記録（acta）になる。",
  "start_url": "./ai_project.html",
  "scope": "./",
  "display": "standalone",

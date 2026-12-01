@@ -1,4 +1,4 @@
-/* SUKIMA PLAN 通知サーバー（Cloudflare Workers）
+/* Agenda & Acta 通知サーバー（Cloudflare Workers）
  *   アプリが送ってきた「通知する時刻の一覧」を預かり、毎分の定期実行で時刻が来たものを Web Push で送ります。
  *   保存先は Workers KV（無料枠で足ります）。外部ライブラリは使っていません。
  *
@@ -155,7 +155,7 @@ export async function handle(req, env) {
       if (!CID.test(b.cid || '')) throw new Error('bad cid');
       const rec = await env.KV.get('c:' + b.cid, 'json');
       if (!rec) return json({ error: 'not subscribed' }, 404);
-      const r = await sendPush(env, rec.sub, { title: 'SUKIMA PLAN', body: 'サーバーからの通知テストです', tag: 'test', url: './ai_project.html' });
+      const r = await sendPush(env, rec.sub, { title: 'Agenda & Acta', body: 'サーバーからの通知テストです', tag: 'test', url: './ai_project.html' });
       return json({ ok: r.ok, status: r.status }, r.ok ? 200 : 502);
     }
     return json({ error: 'not found' }, 404);
