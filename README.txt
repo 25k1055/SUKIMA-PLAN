@@ -1,5 +1,5 @@
 Agenda & Acta（アプリ版）
-  予定（agenda）が、記録（acta）になる。ホーム画面の表示名は「Acta」。旧称 SUKIMA PLAN（URL・保存データは従来のまま）
+  予定（agenda）が、記録（acta）になる。ホーム画面の表示名は「A&A」。旧称 SUKIMA PLAN（URL・保存データは従来のまま）
 
 ■ フォルダの中身
   ai_project.html        アプリ本体

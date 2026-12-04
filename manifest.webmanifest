@@ -1,6 +1,6 @@
 {
  "name": "Agenda & Acta",
- "short_name": "Acta",
+ "short_name": "A&A",
  "description": "予定（agenda）が、記録（acta）になる。",
  "start_url": "./ai_project.html",
  "scope": "./",
