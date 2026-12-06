@@ -1,1 +1,1 @@
-# SUKIMA-PLAN
+# Agenda & Acta（A&A）
