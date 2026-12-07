@@ -643,6 +643,9 @@ body.dyopen #dy{transform:none}
 .dyhint{font-size:10px;color:var(--mut);line-height:1.5;margin-top:2px}
 .dyend{font-size:10px;color:var(--mut)}
 @media (max-width:340px){.dyin input[type=time]{font-size:12px;padding:3px 1px}}
+/* v18 ToDo連動の予定(振り返り) */
+.rvi.lk{cursor:default}
+.rvi .lkb{flex:none;font-size:10px;padding:1px 6px;border:1px solid var(--rule);border-radius:3px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1212,15 +1215,6 @@ const todoLeft=t=>Math.max(0,(t.dur||0)-(t.prog||0)-plannedMin(t));
 function todoSyncDone(t){
   if(t.dur>0&&(t.prog||0)>=t.dur){if(!t.done){t.done=true;t.doneAt=Date.now();t.auto=1}}
   else if(t.auto&&t.done){t.done=false;t.doneAt=0;t.auto=0}
-}
-function creditTodo(x){
-  if(!x.todo)return;
-  const t=S.todos.find(y=>y.id===x.todo),want=x.done?Math.max(0,x.end-x.start):0,had=x.cr||0;
-  if(!t||!(t.dur>0))return;
-  const d=want-had;if(!d)return;
-  t.prog=Math.max(0,Math.min(t.dur,(t.prog||0)+d));
-  if(want)x.cr=want;else delete x.cr;
-  todoSyncDone(t);
 }
 function clearDoneTodos(){
   if(!S.todos.some(t=>t.done)){toast('完了済みのToDoはありません',false);return}
@@ -2026,6 +2020,10 @@ function weekHTML(ws){
   return h;
 }
 let RCD={k:'',marks:{}},recLast={w:'',d:''};
+/* ToDoから作った予定(e.todo)は、振り返りではタップできず、ToDoの完了/未完了に自動で従う(v18)。
+   その予定の日より前に完了済みだったToDoは、達成にしない */
+const todoOfEv=e=>e&&e.todo?S.todos.find(t=>t.id===e.todo)||null:null;
+const todoDoneFor=e=>{const t=todoOfEv(e);return t?!!t.done&&(!t.doneAt||t.doneAt>=startOfDay(parseISO(e.date)).getTime()):null};
 const recEvents=()=>S.events.filter(e=>e.date===sel).sort((a,b)=>a.start-b.start||a.end-b.end);
 function recSync(){
   const ev=recEvents(),reviewed=!!S.reviews[sel];
@@ -2034,6 +2032,7 @@ function recSync(){
     ev.forEach(e=>{if(!(e.id in RCD.marks))RCD.marks[e.id]=reviewed?!!e.done:false});
     Object.keys(RCD.marks).forEach(id=>{if(!ev.some(e=>e.id===id))delete RCD.marks[id]});
   }
+  ev.forEach(e=>{const d=todoDoneFor(e);if(d!==null)RCD.marks[e.id]=d});   // ToDo連動の予定は、いつもToDoの状態に合わせる
   return ev;
 }
 function renderRecord(){
@@ -2044,8 +2043,8 @@ function renderRecord(){
   const wk=`<div class="rch"><button type="button" class="rcn" data-wk="-1" aria-label="前の週">‹</button><b>週の達成度　${ws.getMonth()+1}/${ws.getDate()} – ${we.getMonth()+1}/${we.getDate()}</b><button type="button" class="rcn" data-wk="1" aria-label="次の週">›</button></div>`+weekHTML(ws);
   const ev=recSync(),n=ev.length,c=ev.filter(e=>RCD.marks[e.id]).length,reviewed=!!S.reviews[sel];
   const dy=`<div class="rch"><b>${md(sel)}${sel===todayK()?' 今日':''}の振り返り</b><span class="rcs">${n?`${c} / ${n} 達成`:''}</span></div>`+
-    (n?ev.map(e=>`<button type="button" class="rvi c-${e.cat}${RCD.marks[e.id]?' on':''}" data-id="${e.id}"><span class="k"></span><span class="t"><b>${esc(e.title)}</b><small>${fmtT(e.start)}–${fmtT(e.end)}</small></span></button>`).join('')+
-      `<div class="hint">できたものだけタップ。タップしなかった予定は「未達成」として登録されます。</div>`+
+    (n?ev.map(e=>{const lk=todoOfEv(e);return `<button type="button" class="rvi c-${e.cat}${RCD.marks[e.id]?' on':''}${lk?' lk':''}" data-id="${e.id}"${lk?' data-lk="1"':''}><span class="k"></span><span class="t"><b>${esc(e.title)}</b><small>${fmtT(e.start)}–${fmtT(e.end)}</small></span>${lk?'<span class="lkb">ToDo</span>':''}</button>`}).join('')+
+      `<div class="hint">できたものだけタップ。タップしなかった予定は「未達成」として登録されます。${ev.some(todoOfEv)?'<br>「ToDo」の印の予定は、ToDo画面のチェックに自動で従います。':''}</div>`+
       `<div class="rca"><button type="button" class="btn" id="recAll">すべて達成</button><button type="button" class="btn pri" id="recOk">${reviewed?'更新':'登録'}</button></div>`
       :'<div class="none" style="margin:8px 0">この日の予定はありません</div>');
   if(wk!==recLast.w){$('#recWeek').innerHTML=wk;recLast.w=wk}
@@ -2053,7 +2052,7 @@ function renderRecord(){
 }
 function recRegister(){
   const ev=recEvents(),k=sel;if(!ev.length)return;snap();
-  ev.forEach(e=>{const x=S.events.find(y=>y.id===e.id);if(!x)return;if(RCD.marks[e.id])x.done=true;else delete x.done;creditTodo(x)});
+  ev.forEach(e=>{const x=S.events.find(y=>y.id===e.id);if(!x)return;if(RCD.marks[e.id])x.done=true;else delete x.done});
   S.reviews[k]={at:Date.now()};
   const c=ev.filter(e=>RCD.marks[e.id]).length,n=ev.length;
   RCD.k='';recLast.w=recLast.d='';commit();
@@ -2063,11 +2062,12 @@ $('#recScroll').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||viewAs!=='me')return;
   if(b.dataset.wk){setSel(iso(addDays(parseISO(sel),7*+b.dataset.wk)),{scroll:false});return}
   if(b.classList.contains('rvi')){
+    if(b.dataset.lk){toast('ToDoの完了に連動します。ToDo画面でチェックしてください',false);return}
     RCD.marks[b.dataset.id]=!RCD.marks[b.dataset.id];
     if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
     recLast.d='';renderRecord();return;
   }
-  if(b.id==='recAll'){recEvents().forEach(x=>{RCD.marks[x.id]=true});recLast.d='';renderRecord();return}
+  if(b.id==='recAll'){recEvents().forEach(x=>{if(!todoOfEv(x))RCD.marks[x.id]=true});recLast.d='';renderRecord();return}
   if(b.id==='recOk')recRegister();
 });
 $('#rPrev').onclick=()=>setSel(iso(addDays(parseISO(sel),-1)));
