@@ -874,7 +874,7 @@ const md=k=>{const d=parseISO(k);return `${d.getMonth()+1}/${d.getDate()}(${WD[d
 
 /* ================= データ ================= */
 const NOTIF0={on:false,lead:10,rv:true,rvT:1260,am:-1,url:'',cid:''};
-function defaults(){return{ver:3,events:[],spans:[],habitLog:[],templates:[],todos:[],skips:[],autoWeeks:[],autoApply:false,members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},diary:[],todoKeep:2,notif:{...NOTIF0}}}
+function defaults(){return{ver:3,events:[],spans:[],habitLog:[],templates:[],todos:[],skips:[],members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},diary:[],todoKeep:2,notif:{...NOTIF0}}}
 /* v2 への移行: 時間割(1〜10限)の廃止・旧「実施の記録」を新しい振り返りへ */
 function migrateV2(o){
   const tk=todayK(),ttIds=new Set((o.templates||[]).filter(t=>t.tt).map(t=>t.id));
@@ -1166,7 +1166,6 @@ function setSel(k,o={}){
   if(EXP){const x=S.events.find(y=>y.id===EXP);if(!x||x.date!==k)EXP=null}
   sel=k;const d=parseISO(k),idx=idxOfDate(d);
   if(idx>=0&&idx<MN&&idx!==visIdx&&!(o.keepMonthIfSame&&false))goMonth(idx,true);
-  autoApplyWeek();
   $$('.cell.sel').forEach(c=>c.classList.remove('sel'));
   $$(`.cell[data-d="${k}"]`).forEach(c=>c.classList.add('sel'));
   renderWeek();renderDay();renderRecord();
@@ -1196,12 +1195,6 @@ function doApply(from,to,onlyId,label){
 function visMonthRange(){const m=monthOfIdx(visIdx);return[m,new Date(m.getFullYear(),m.getMonth()+1,0)]}
 const applyWeek=()=>{const ws=weekStart(parseISO(sel));doApply(ws,addDays(ws,6),null,'この週')};
 const applyMonth=()=>{const [a,b]=visMonthRange();doApply(a,b,null,'この月')};
-function autoApplyWeek(){
-  if(!S.autoApply||!S.templates.length)return;
-  const ws=weekStart(parseISO(sel)),k=iso(ws);if(S.autoWeeks.includes(k))return;
-  snap();S.autoWeeks.push(k);const n=applyRange(ws,addDays(ws,6));save();
-  if(n){renderMonth();toast(`✓ 定型 ${n}件`)}else undoSnap=null;
-}
 
 /* ================= ToDo ================= */
 function todoInfo(t){
@@ -1759,7 +1752,6 @@ function renderMgr(){
       `<button class="btn sm" data-a="ed">編集</button><button class="btn sm warn" data-a="del">削除</button></div></div>`;
   }
   h+=`<div style="margin-top:8px"><button class="btn pri" id="mgrAdd">＋ 定型</button></div>`;
-  h+=`<div class="sech">設定</div><label class="sw"><input type="checkbox" id="autoAp" ${S.autoApply?'checked':''}>週を開いたら自動反映</label>`;
   h+=mgrExtra();
   h+=`<div class="sech">データ</div>`+
     `<div class="chips"><button class="btn" id="expS">共有</button><button class="btn" id="exp">保存</button><button class="btn" id="ics">.ics</button><button class="btn" id="impB">読込</button><button class="btn warn" id="rst">初期化</button></div><div class="hint">共有: Google Drive・iCloud・LINE などへ保存　保存: ダウンロード　.ics: Googleカレンダー等に読み込める形式　読込: バックアップを読み込む</div>`;
@@ -1790,8 +1782,7 @@ $('#mgr').addEventListener('click',e=>{
   }
 });
 $('#mgr').addEventListener('change',e=>{
-  if(e.target.id==='autoAp'){S.autoApply=e.target.checked;save();if(S.autoApply)autoApplyWeek()}
-  else mgrChange(e);
+  mgrChange(e);
 });
 $('#imp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
@@ -3239,7 +3230,6 @@ $('#pp').addEventListener('click',e=>{if(e.target.id==='pp')$('#pp').classList.a
 visIdx=idxOfDate(new Date());
 purgeTodos();
 renderVbar();
-autoApplyWeek();
 renderAll();
 layout();
 goMonth(visIdx,false);
