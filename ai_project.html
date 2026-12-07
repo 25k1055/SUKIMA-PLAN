@@ -610,11 +610,22 @@ body.dyopen #dy{transform:none}
 .dyb.gap{border:1px dashed rgba(var(--goldc),.4);color:var(--mut);font-size:11px;z-index:0}
 .dyb.fnt{background:rgba(var(--txc),.07);border:1px solid rgba(var(--txc),.3);color:var(--mut);z-index:1;white-space:nowrap;text-overflow:ellipsis}
 .dyb.plan{background:var(--c);color:var(--t);box-shadow:inset 0 0 0 1px rgba(var(--goldc),.45);z-index:2}
-.dyb.ext{background:repeating-linear-gradient(135deg,var(--c),var(--c) 5px,rgba(255,255,255,.12) 5px,rgba(255,255,255,.12) 10px);color:var(--t);border-left:3px solid var(--gold);z-index:2}
+.dyb.ext{background:repeating-linear-gradient(135deg,var(--c),var(--c) 5px,rgba(255,255,255,.12) 5px,rgba(255,255,255,.12) 10px);color:var(--t);border-left:3px solid var(--gold);z-index:3}
 .dyb.dia{border:1px solid var(--gold);color:var(--gold);background:var(--bg2);z-index:3;word-break:break-all}
 .dyb.dia b{font-weight:700}
 .dyb.ghost{border:2px dashed var(--gold);background:rgba(var(--goldc),.16);z-index:4;pointer-events:none}
 .dyb.sel{outline:2px solid var(--gold);outline-offset:1px;z-index:5}
+/* v24 実際の時間の枠(濃い枠)を予定に重ねる。重なった予定は薄くして左に寄せ、濃い枠は右側に出す */
+.dyb.plan.thin{opacity:.4;padding-right:58%;white-space:nowrap;text-overflow:ellipsis}
+.dyb.ext.ov{left:44%}
+.dyb.dia,.dyb.ext{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* v24 長押しで動かせる状態(枠ごとの移動と、上下の端の調整) */
+.dyb.adj{overflow:visible;z-index:6;outline:2px solid var(--gold);outline-offset:1px;touch-action:none}
+.dyb.mv::after{content:attr(data-tip);position:absolute;right:2px;top:2px;background:var(--bg2);color:var(--gold);border:1px solid var(--gold);padding:0 4px;font-size:10px;line-height:15px;border-radius:2px;pointer-events:none}
+.dyh{position:absolute;left:0;right:0;height:22px;z-index:2;touch-action:none;cursor:ns-resize}
+.dyh::after{content:'';position:absolute;left:50%;top:9px;width:30px;height:4px;margin-left:-15px;border-radius:2px;background:var(--gold)}
+.dyhs{top:-11px}.dyhe{bottom:-11px}
+body.dydrag #dyList{overflow-y:hidden}
 #dySheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg2);border-top:2px solid var(--gold);padding:8px 10px max(10px,env(safe-area-inset-bottom));z-index:6;box-shadow:0 -6px 14px rgba(0,0,0,.5)}
 #dySheet.hide{display:none}
 .dyst{font-size:13px;color:var(--gold);font-weight:700;margin-bottom:2px}
@@ -2224,6 +2235,9 @@ document.addEventListener('click',e=>{const h=e.target.closest('.hdl');if(h)open
    予定とは別のデータ(S.diary)。予定管理画面・共有コード・カレンダー書き出しには出さない。
    予定は読み取るだけ(書き換えない)。「延長」も日記の中だけの記録(ev付き)。 */
 const DY={date:null,ed:null,Y:null};   // ed: {kind:'d'|'x', id, ev, gs, ge, s, e}
+let DYL=null,DYD=null,dyDragAt=0;   // 長押しの待ち / 動かしている最中 / 動かした直後の時刻(その直後のタップを無視する)
+const DYM={id:null};   // 長押しで「動かせる状態」にしている枠(日記のid)。タップで入力画面、長押しで移動・端の調整
+const DYH='<i class="dyh dyhs" data-h="s"></i><i class="dyh dyhe" data-h="e"></i>';
 const DMAX=80,DCAP=110;
 const dyLimit=k=>k===todayK()?nowMin():1440;
 const dyEnts=k=>S.diary.filter(x=>x.date===k&&!x.ev);
@@ -2232,9 +2246,12 @@ const dyFaint=k=>S.events.filter(e=>e.date===k&&!e.ro&&!isDone(e)&&e.end>e.start
 function dyExts(k){
   return S.diary.filter(x=>x.date===k&&x.ev).map(x=>{
     const ev=S.events.find(e=>e.id===x.ev);
-    return ev&&ev.date===k&&isDone(ev)&&x.end>ev.end?{d:x,ev,s:Math.max(0,ev.end),e:Math.min(1440,x.end)}:null;
+    return ev&&ev.date===k&&isDone(ev)&&x.end>x.start?{d:x,ev,s:Math.max(0,x.start),e:Math.min(1440,x.end)}:null;
   }).filter(Boolean);
 }
+/* ev付きの記録=その予定の「実際の時間」(濃い枠)。予定の時間そのものは書き換えない。
+   予定のあとへ延びた分(旧「延長」)も同じ形で、始まりが予定の終わりと同じだけの特別な場合 */
+const dyOver=x=>x.s<x.ev.end&&x.e>x.ev.start;   // 濃い枠が予定の枠に重なっているか
 function dyBusy(k,ex){
   return [...dyDone(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),...dyExts(k).filter(x=>x.d.id!==ex).map(x=>[x.s,x.e]),
     ...dyEnts(k).filter(x=>x.id!==ex).map(x=>[x.start,x.end])].sort((a,b)=>a[0]-b[0]);
@@ -2244,6 +2261,16 @@ function dyFree(k,ex){
   dyBusy(k,ex).forEach(([s,e])=>{if(s>c)out.push([c,Math.min(s,lim)]);c=Math.max(c,e)});
   if(c<1440)out.push([c,lim]);
   return out.filter(g=>g[1]-g[0]>=5);
+}
+/* 予定の「実際の時間」を置ける範囲: 前後のほかの予定・記録にぶつからない所まで(自分の予定の枠は含む) */
+function dyRange(k,ev,exId){
+  const s0=Math.max(0,ev.start),e0=Math.min(1440,ev.end);
+  const others=[...dyDone(k).filter(e=>e.id!==ev.id).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),
+    ...dyExts(k).filter(x=>x.d.id!==exId&&x.ev.id!==ev.id).map(x=>[x.s,x.e]),
+    ...dyEnts(k).map(x=>[x.start,x.end])];
+  let gs=0,ge=Math.max(e0,dyLimit(k));
+  others.forEach(([s,e])=>{if(e<=s0)gs=Math.max(gs,e);else if(s>=e0)ge=Math.min(ge,s)});
+  return [Math.min(gs,s0),Math.max(ge,e0)];
 }
 const dyDur=m=>m<60?m+'分':(m%60===0?(m/60)+'h':(m/60).toFixed(1)+'h');
 const dyHM=m=>m>=1440?'23:59':fmtT(m);
@@ -2273,8 +2300,8 @@ function dyTop(){
     h+=`<button type="button" class="dyd${dk===k?' on':''}" data-k="${dk}"${dk>tk?' disabled':''}>${WD[d.getDay()]}<span class="dyc">${
       pl.map(e=>seg(Math.max(0,e.start),Math.min(1440,e.end),'',e.cat)).join('')+ex.map(x=>seg(x.s,x.e,'',x.ev.cat)).join('')+di.map(x=>seg(x.start,x.end,'g')).join('')}</span></button>`;
   }
-  const exm=dyExts(k).reduce((a,x)=>a+x.e-x.s,0);
-  const pm=dyUnion([...dyDone(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),...dyExts(k).map(x=>[x.s,x.e])]),dm=dyEnts(k).reduce((a,x)=>a+x.end-x.start,0);
+  const pl=dyDone(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]);
+  const pm=dyUnion([...pl,...dyExts(k).map(x=>[x.s,x.e])]),exm=pm-dyUnion(pl.slice()),dm=dyEnts(k).reduce((a,x)=>a+x.end-x.start,0);
   h+=`</div>`;
   const sp=S.spans.filter(x=>x.from<=k&&k<=x.to);
   if(sp.length)h+=`<div class="dysp">${sp.map(x=>`<span class="c-${x.cat}">終日 ${esc(x.title)}</span>`).join('')}</div>`;
@@ -2282,14 +2309,17 @@ function dyTop(){
   $('#dyTop').innerHTML=h;
 }
 function dyRender(){
+  if(DYD)return;   // 枠を動かしている間は描き直さない(動かしている枠の位置がずれるため)
   const k=DY.date,tk=todayK(),ed=DY.ed;
   $('#dyLab').textContent=md(k)+(k===tk?' 今日':'');
   $('#dyNext').disabled=k>=tk;
   dyTop();
   const items=[],edId=ed&&ed.id;
   dyFaint(k).forEach(e=>items.push({t:'f',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e}));
-  dyDone(k).forEach(e=>items.push({t:'p',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e,need:20}));
-  dyExts(k).forEach(x=>{const me=edId&&x.d.id===edId;items.push({t:'x',s:x.s,e:me?ed.e:x.e,ev:x.ev,d:x.d,need:20,sel:me})});
+  const exs=dyExts(k).map(x=>{const me=edId&&x.d.id===edId&&ed.kind==='x',y=me?{...x,s:ed.s,e:ed.e}:x;return{...y,me,ov:dyOver(y)}});
+  const thin=new Set(exs.filter(x=>x.ov).map(x=>x.ev.id));
+  dyDone(k).forEach(e=>items.push({t:'p',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e,need:20,thin:thin.has(e.id)}));
+  exs.forEach(x=>items.push({t:'x',s:x.s,e:x.e,ev:x.ev,d:x.d,need:20,sel:x.me,ov:x.ov}));
   dyEnts(k).forEach(x=>{const me=edId&&x.id===edId;items.push({t:'d',s:me?ed.s:x.start,e:me?ed.e:x.end,d:x,need:Math.max(20,Math.ceil(x.text.length/13)*16+6),sel:me})});
   dyFree(k).forEach(g=>items.push({t:'g',s:g[0],e:g[1]}));
   if(ed&&!ed.id)items.push({t:'h',s:ed.s,e:ed.e});
@@ -2301,28 +2331,29 @@ function dyRender(){
     const sel=it.sel||(ed&&ed.kind==='x'&&it.t==='p'&&it.ev.id===ed.ev)?' sel':'';
     if(it.t==='g')h+=`<div class="dyb gap" data-t="g" style="${st}">${ht>=22?`＋ 空き（${dyDur(it.e-it.s)}）`:''}</div>`;
     else if(it.t==='f')h+=`<div class="dyb fnt" data-t="f" data-s="${it.s}" data-e="${it.e}" style="${st}">${esc(it.ev.title)}（${S.reviews[k]?'未達成':'未登録'}）${it.ev.todo?' ToDo':''}</div>`;
-    else if(it.t==='p')h+=`<div class="dyb plan c-${it.ev.cat}${sel}" data-t="p" data-ev="${it.ev.id}" style="${st}"><b>${esc(it.ev.title)}</b> ✓${tm}</div>`;
-    else if(it.t==='x')h+=`<div class="dyb ext c-${it.ev.cat}${sel}" data-t="x" data-ev="${it.ev.id}" style="${st}"><b>${esc(it.ev.title)}</b> 延長${tm}</div>`;
-    else if(it.t==='d')h+=`<div class="dyb dia${sel}" data-t="d" data-id="${it.d.id}" style="${st}"><b>${esc(it.d.text)}</b>${ht>=it.need+12?tm:''}</div>`;
+    else if(it.t==='p')h+=`<div class="dyb plan c-${it.ev.cat}${it.thin?' thin':''}${sel}" data-t="p" data-ev="${it.ev.id}" style="${st}"><b>${esc(it.ev.title)}</b> ✓${tm}</div>`;
+    else if(it.t==='x')h+=`<div class="dyb ext c-${it.ev.cat}${it.ov?' ov':''}${sel}${DYM.id===it.d.id?' adj':''}" data-t="x" data-ev="${it.ev.id}" data-id="${it.d.id}" style="${st}"><b>${esc(it.ev.title)}</b> ${it.s>=it.ev.end?'延長':'実際'}${tm}${DYM.id===it.d.id?DYH:''}</div>`;
+    else if(it.t==='d')h+=`<div class="dyb dia${sel}${DYM.id===it.d.id?' adj':''}" data-t="d" data-id="${it.d.id}" style="${st}"><b>${esc(it.d.text)}</b>${ht>=it.need+12?tm:''}${DYM.id===it.d.id?DYH:''}</div>`;
     else h+=`<div class="dyb ghost" style="${st}"></div>`;
   });
   const g=$('#dyGrid');g.style.height=Y.cum[24].toFixed(1)+'px';g.innerHTML=h;
 }
 function dySheetHTML(){
-  const d=DY.ed,today=DY.date===todayK();
+  const d=DY.ed;
   if(d.kind==='x'){
     const ev=S.events.find(e=>e.id===d.ev);
-    return `<div class="dyst">「${esc(ev?ev.title:'')}」が長引いた</div><div class="dyhint">予定の終了 ${fmtT(d.s)} から。日記の中だけの記録です</div>`+
-      `<div class="dyin"><input type="time" id="dyE" step="300" value="${dyHM(d.e)}"><span>まで延長</span>${today?'<button type="button" class="btn" id="dyNow">今</button>':''}</div>`+
+    return `<div class="dyst">「${esc(ev?ev.title:'')}」の実際の時間</div><div class="dyhint">予定の枠（${ev?fmtT(ev.start)+'–'+fmtT(ev.end):''}）は変わりません。日記の中だけの記録です</div>`+
+      `<div class="dyin"><input type="time" id="dyS" step="300" value="${dyHM(d.s)}"><span>〜</span><input type="time" id="dyE" step="300" value="${dyHM(d.e)}"></div>`+
       `<div class="dyin dyact"><button type="button" class="btn" id="dyCancel">キャンセル</button>${d.id?'<button type="button" class="btn" id="dyDel">取り消す</button>':''}<button type="button" class="btn pri" id="dyOk">確定</button></div>`;
   }
   const ent=d.id?S.diary.find(x=>x.id===d.id):null;
   return `<div class="dyst">${ent?'記録の編集':'空き時間の記録'}</div>`+
-    `<div class="dyin"><input type="time" id="dyS" step="300" value="${dyHM(d.s)}"><span>〜</span><input type="time" id="dyE" step="300" value="${dyHM(d.e)}">${today?'<button type="button" class="btn" id="dyNow">今</button>':''}<button type="button" class="btn" id="dyAll">空き全体</button></div>`+
+    `<div class="dyin"><input type="time" id="dyS" step="300" value="${dyHM(d.s)}"><span>〜</span><input type="time" id="dyE" step="300" value="${dyHM(d.e)}"></div>`+
     `<div class="dyin"><input class="in" id="dyT" maxlength="${DMAX}" placeholder="何をした？" autocomplete="off" value="${esc(ent?ent.text:'')}"><button type="button" class="mic sm" id="dyMic" aria-label="音声入力">音声</button></div>`+
     `<div class="dyin dyact"><button type="button" class="btn" id="dyCancel">キャンセル</button>${ent?'<button type="button" class="btn" id="dyDel">削除</button>':''}<button type="button" class="btn pri" id="dyOk">確定</button></div>`;
 }
 function dyOpenSheet(){
+  DYM.id=null;
   const sh=$('#dySheet');sh.innerHTML=dySheetHTML();sh.classList.remove('hide');
   dyRender();
   const list=$('#dyList'),Y=DY.Y,ed=DY.ed;
@@ -2337,7 +2368,7 @@ function dyCloseSheet(){
 }
 function openDiary(){
   if(viewAs!=='me')return;
-  DY.date=todayK();DY.ed=null;$('#dySheet').classList.add('hide');
+  DY.date=todayK();DY.ed=null;DYM.id=null;$('#dySheet').classList.add('hide');
   document.body.classList.add('dyopen');$('#dy').setAttribute('aria-hidden','false');
   $('#dyGrid').style.marginBottom='';dyRender();
   dyScrollInit();
@@ -2352,10 +2383,10 @@ function dyScrollInit(){
 function closeDiary(){
   if(REC){try{REC.stop()}catch(_){}}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  DY.ed=null;$('#dySheet').classList.add('hide');
+  DY.ed=null;DYM.id=null;$('#dySheet').classList.add('hide');
   document.body.classList.remove('dyopen');$('#dy').setAttribute('aria-hidden','true');
 }
-function dyGo(k){if(k>todayK())return;DY.date=k;DY.ed=null;$('#dySheet').classList.add('hide');$('#dyGrid').style.marginBottom='';dyRender();dyScrollInit()}
+function dyGo(k){if(k>todayK())return;DY.date=k;DY.ed=null;DYM.id=null;$('#dySheet').classList.add('hide');$('#dyGrid').style.marginBottom='';dyRender();dyScrollInit()}
 $('#dyBg').onclick=closeDiary;$('#dyX').onclick=closeDiary;
 $('#dyPrev').onclick=()=>dyGo(iso(addDays(parseISO(DY.date),-1)));
 $('#dyNext').onclick=()=>dyGo(iso(addDays(parseISO(DY.date),1)));
@@ -2373,45 +2404,48 @@ function dyEditEnt(id){
   const g=dyFree(DY.date,id).find(y=>y[0]<=x.start&&y[1]>x.start);
   DY.ed={kind:'d',id,gs:g?g[0]:x.start,ge:g?Math.max(g[1],x.end):x.end,s:x.start,e:x.end};dyOpenSheet();
 }
-function dyExtend(evId){
+/* 予定をタップ: その予定の「実際の時間」(濃い枠)を書く・直す。最初は予定と同じ時間が入っている */
+function dyActual(evId){
   const k=DY.date,ev=S.events.find(e=>e.id===evId);if(!ev||!isDone(ev))return;
-  const cur=S.diary.find(x=>x.ev===evId&&x.date===k),g=dyFree(k,cur&&cur.id).find(y=>y[0]<=ev.end&&y[1]>ev.end);
-  if(!g||g[1]-ev.end<5){toast('この予定のあとに、延ばせる空きがありません',false);return}
-  DY.ed={kind:'x',id:cur?cur.id:null,ev:evId,gs:ev.end,ge:g[1],s:ev.end,e:cur&&cur.end>ev.end?Math.min(cur.end,g[1]):Math.min(g[1],ev.end+30)};dyOpenSheet();
+  const cur=S.diary.find(x=>x.ev===evId&&x.date===k),[gs,ge]=dyRange(k,ev,cur&&cur.id);
+  const s=cur?Math.max(gs,cur.start):Math.max(0,ev.start),e=cur?Math.min(ge,cur.end):Math.min(1440,ev.end);
+  if(e-s<5){toast('この予定の前後に、書ける空きがありません',false);return}
+  DY.ed={kind:'x',id:cur?cur.id:null,ev:evId,gs,ge,s,e};dyOpenSheet();
 }
 $('#dyGrid').addEventListener('click',e=>{
+  if(Date.now()-dyDragAt<500||e.target.closest('.dyh'))return;   // 動かした直後・つまみのタップでは開かない
   const b=e.target.closest('.dyb'),t=b&&b.dataset.t;
+  if(DYM.id){const keep=b&&b.dataset.id===DYM.id;DYM.id=null;if(!keep){dyRender();return}}   // 動かせる状態は、ほかをタップすると終わる
   if(t==='d')return dyEditEnt(b.dataset.id);
-  if(t==='p'||t==='x')return dyExtend(b.dataset.ev);
+  if(t==='p'||t==='x')return dyActual(b.dataset.ev);
   if(t==='h')return;
   const r=$('#dyGrid').getBoundingClientRect();
   dyNewAt(DY.Y.m(e.clientY-r.top),t==='f'?[+b.dataset.s,+b.dataset.e]:null);
 });
 /* --- 入力欄(確定を押したときだけ保存) --- */
-function dySetTimes(fromNow){
+function dySetTimes(){
   const d=DY.ed;if(!d)return;
   const sEl=$('#dyS'),eEl=$('#dyE');
-  const s=d.kind==='x'?d.s:dyParse(sEl.value,false,d.ge),e=fromNow?Math.min(nowMin(),d.ge):dyParse(eEl.value,true,d.ge);
-  const back=()=>{if(sEl)sEl.value=dyHM(d.s);eEl.value=dyHM(d.e)};
+  const s=dyParse(sEl.value,false,d.ge),e=dyParse(eEl.value,true,d.ge);
+  const back=()=>{sEl.value=dyHM(d.s);eEl.value=dyHM(d.e)};
   if(s==null||e==null||s>=e){toast('終わりは始まりより後にしてください',false);back();return false}
   if(s<d.gs||e>d.ge){toast(`この空きの範囲（${fmtT(d.gs)}〜${fmtT(d.ge)}）で入力してください`,false);back();return false}
   d.s=s;d.e=e;back();dyRender();return true;
 }
-$('#dySheet').addEventListener('change',e=>{if(e.target.id==='dyS'||e.target.id==='dyE')dySetTimes(false)});
+$('#dySheet').addEventListener('change',e=>{if(e.target.id==='dyS'||e.target.id==='dyE')dySetTimes()});
 $('#dySheet').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!DY.ed)return;const d=DY.ed;
   if(b.id==='dyCancel')return dyCloseSheet();
-  if(b.id==='dyNow')return void dySetTimes(true);
-  if(b.id==='dyAll'){d.s=d.gs;d.e=d.ge;$('#dyS').value=dyHM(d.s);$('#dyE').value=dyHM(d.e);dyRender();return}
   if(b.id==='dyMic'){const t=$('#dyT'),base=t.value;voice(b,txt=>{t.value=(base+txt).slice(0,DMAX)});return}
   if(b.id==='dyDel'){
-    snap();S.diary=S.diary.filter(x=>x.id!==d.id);save();dyCloseSheet();toast(d.kind==='x'?'延長を取り消しました':'記録を削除しました');return;
+    snap();S.diary=S.diary.filter(x=>x.id!==d.id);save();dyCloseSheet();toast(d.kind==='x'?'実際の時間の記録を取り消しました':'記録を削除しました');return;
   }
   if(b.id==='dyOk'){
-    if(!dySetTimes(false))return;
+    if(!dySetTimes())return;
     if(d.kind==='x'){
-      const x=d.id&&S.diary.find(y=>y.id===d.id);
-      if(x)x.end=d.e;else S.diary.push({id:uid(),date:DY.date,start:d.s,end:d.e,text:'',ev:d.ev});
+      const x=d.id&&S.diary.find(y=>y.id===d.id),ev=S.events.find(y=>y.id===d.ev);
+      if(!x&&ev&&d.s===ev.start&&d.e===ev.end){toast('予定どおりです。ずれたときだけ書いてください',false);return}
+      if(x){x.start=d.s;x.end=d.e}else S.diary.push({id:uid(),date:DY.date,start:d.s,end:d.e,text:'',ev:d.ev});
     }else{
       const t=$('#dyT').value.trim().slice(0,DMAX);
       if(!t){toast('ひとことを入れてください',false);return}
@@ -2421,8 +2455,85 @@ $('#dySheet').addEventListener('click',e=>{
     save();dyCloseSheet();
   }
 });
+/* --- 濃い枠(日記の記録・予定の「実際の時間」)の長押し: ①枠ごとの移動 → ②上下の端(開始・終了)の調整
+   タップは今までどおり入力画面。予定そのものの枠(✓)は動かさない。動かせるのはその日の中の時刻だけ(15分刻み)で、
+   前後のほかの予定・記録にはぶつからない範囲まで。指を離すたびに保存し、「取消」で戻せる */
+const DSNAP=15;
+function dyRangeOf(rec){
+  if(rec.ev){const ev=S.events.find(e=>e.id===rec.ev);return ev?dyRange(rec.date,ev,rec.id):[rec.start,rec.end]}
+  const g=dyFree(rec.date,rec.id).find(y=>y[0]<=rec.start&&y[1]>rec.start);
+  return [g?g[0]:rec.start,g?Math.max(g[1],rec.end):rec.end];
+}
+const dyTimeTxt=(s,e)=>fmtT(s)+'–'+fmtT(e);
+function dyCancelLP(){if(DYL){clearTimeout(DYL.t);DYL=null}}
+function dyEnterAdj(el){
+  $$('#dyGrid .adj').forEach(n=>{n.classList.remove('adj');n.querySelectorAll('.dyh').forEach(h=>h.remove())});
+  DYM.id=el.dataset.id;el.classList.add('adj');el.insertAdjacentHTML('beforeend',DYH);
+}
+function dyDragStart(mode,el,y0){   // mode: 'mv'=枠ごと / 's'=開始の端 / 'e'=終了の端
+  const rec=S.diary.find(x=>x.id===el.dataset.id);if(!rec||!DY.Y)return false;
+  const [gs,ge]=dyRangeOf(rec),gr=$('#dyGrid').getBoundingClientRect();
+  DYD={mode,el,rec,gs,ge,Y:DY.Y,s0:rec.start,e0:rec.end,s:rec.start,e:rec.end,y:y0,y0,moved:false,
+    off:y0-gr.top-DY.Y.y(mode==='e'?rec.end:rec.start)};
+  el.classList.add('mv');el.dataset.tip=dyTimeTxt(rec.start,rec.end);
+  document.body.classList.add('dydrag');SW=null;
+  DYD.timer=setInterval(dyAutoScroll,30);
+  return true;
+}
+function dyDragMove(){
+  const D=DYD;if(!D)return;
+  const py=D.y-$('#dyGrid').getBoundingClientRect().top-D.off,sn=m=>Math.round(m/DSNAP)*DSNAP,len=D.e0-D.s0,mn=Math.min(DSNAP,len);
+  if(D.mode==='mv'){const s=Math.max(D.gs,Math.min(D.ge-len,sn(D.Y.m(py))));D.s=s;D.e=s+len}
+  else if(D.mode==='s'){D.s=Math.max(D.gs,Math.min(D.e0-mn,sn(D.Y.m(py))));D.e=D.e0}
+  else{D.e=Math.min(D.ge,Math.max(D.s0+mn,sn(D.Y.m(py))));D.s=D.s0}
+  const top=D.Y.y(D.s);
+  D.el.style.top=top.toFixed(1)+'px';D.el.style.height=Math.max(2,D.Y.y(D.e)-top).toFixed(1)+'px';
+  D.el.dataset.tip=dyTimeTxt(D.s,D.e);
+}
+function dyAutoScroll(){
+  const D=DYD;if(!D)return;
+  const l=$('#dyList'),r=l.getBoundingClientRect(),E=40,V=14;
+  if(D.y<r.top+E)l.scrollTop-=V;else if(D.y>r.bottom-E)l.scrollTop+=V;
+  dyDragMove();
+}
+function dyDragEnd(ok){
+  const D=DYD;if(!D)return;DYD=null;
+  clearInterval(D.timer);document.body.classList.remove('dydrag');dyDragAt=Date.now();
+  if(ok&&D.moved&&(D.s!==D.s0||D.e!==D.e0)){
+    snap();D.rec.start=D.s;D.rec.end=D.e;save();
+    toast('✓ '+dyTimeTxt(D.s,D.e));
+  }
+  dyRender();
+}
+$('#dyGrid').addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(DY.ed||DYD)return;
+  const hd=e.target.closest('.dyh'),el=e.target.closest('.dyb.dia,.dyb.ext');
+  if(!el)return;
+  dyCancelLP();
+  if(hd){if(el.classList.contains('adj'))dyDragStart(hd.dataset.h,el,e.clientY);return}
+  if(el.classList.contains('adj')){DYL={el,x0:e.clientX,y0:e.clientY,adj:true};return}   // 動かせる状態の枠: 指を動かせばそのまま移動
+  DYL={el,x0:e.clientX,y0:e.clientY};
+  DYL.t=setTimeout(()=>{   // 長押し: 動かせる状態に入り、そのまま指で移動できる
+    const L=DYL;DYL=null;if(!L)return;
+    dyEnterAdj(L.el);dyDragStart('mv',L.el,L.y0);
+    if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}
+  },350);
+});
+document.addEventListener('pointermove',e=>{
+  if(DYD){DYD.y=e.clientY;if(Math.abs(e.clientY-DYD.y0)>4)DYD.moved=true;dyDragMove();return}
+  if(!DYL)return;
+  const dist=Math.hypot(e.clientX-DYL.x0,e.clientY-DYL.y0);
+  if(DYL.adj){if(dist>6){const L=DYL;DYL=null;if(dyDragStart('mv',L.el,L.y0)){DYD.y=e.clientY;DYD.moved=true;dyDragMove()}}return}
+  if(dist>10)dyCancelLP();   // 長押しの前に動いたら、ふつうのスクロール
+});
+document.addEventListener('pointerup',()=>{dyCancelLP();dyDragEnd(true)});
+document.addEventListener('pointercancel',()=>{dyCancelLP();dyDragEnd(false)});
+document.addEventListener('touchmove',e=>{if(DYD)e.preventDefault()},{passive:false});
+$('#dyGrid').addEventListener('contextmenu',e=>{if(e.target.closest('.dyb.dia,.dyb.ext'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!document.body.classList.contains('dyopen'))return;
+  if(DYM.id){DYM.id=null;dyRender();return}
   if(DY.ed)dyCloseSheet();else closeDiary();
 });
 
@@ -2430,7 +2541,7 @@ document.addEventListener('keydown',e=>{
 let SW=null;
 function swStart(x,y,target){
   if(document.body.classList.contains('sideopen')){SW={close:true,x,y};return}
-  if(document.body.classList.contains('dyopen')){if(!(target&&target.closest&&target.closest('input,textarea')))SW={dclose:true,x,y};return}
+  if(document.body.classList.contains('dyopen')){if(!(target&&target.closest&&target.closest('input,textarea,.dyb.adj,.dyh')))SW={dclose:true,x,y};return}
   if(!target||!target.closest||target.closest('.ov:not(.hide)'))return;
   const sec=target.closest('.sec');if(!sec)return;
   const key=SEC_KEY[sec.id];
