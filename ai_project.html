@@ -138,6 +138,8 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 .mtabs button.on{background:var(--bw);color:var(--onacc);font-weight:700}
 .hint{font-size:11px;color:var(--mut);margin:4px 2px 6px}
 .lbl{font-size:12px;color:var(--bw);margin:8px 0 4px}
+.lblr{display:flex;align-items:center;justify-content:space-between}
+.mic.sm,.tfrow .mic.sm{width:auto;height:28px;padding:0 14px;border-radius:3px;font-size:12px}
 .fl{display:block;font-size:12px;color:var(--bw);margin-top:8px;flex:1;min-width:0}
 .fl .in{margin-top:3px}
 .row3{display:flex;gap:6px}
@@ -325,8 +327,6 @@ body.sideopen #side{transform:none}
 .hbc{position:relative;width:auto;height:26px;border-radius:5px;border:1.5px solid var(--hd);background:none;padding:0;color:var(--ht,var(--hc));font-size:14px;font-weight:900;line-height:1}
 .hbc.on{border:2px solid var(--hc)}
 .hbc.on::after{content:'✓'}
-.hbc.jl{margin-left:-3px;border-left-width:0;border-top-left-radius:0;border-bottom-left-radius:0}
-.hbc.jr{border-top-right-radius:0;border-bottom-right-radius:0}
 .hbc.ro{pointer-events:none}
 .hbc.ro:not(.on){opacity:.55}
 .hbc.miss:not(.on):not(.td){background:repeating-linear-gradient(135deg,rgba(var(--txc),.07) 0 4px,transparent 4px 8px)}
@@ -373,7 +373,7 @@ body.vm #habitBar{display:none}
 .tdb[hidden]{display:none}
 .mb.more{background:none;color:var(--mut);box-shadow:none;text-align:center;font-weight:700}
 /* ToDoのメモ */
-.in.memo{display:block;width:100%;resize:none;line-height:1.5;font-size:15px}
+.in.memo{display:block;width:100%;resize:none;line-height:1.5;font-size:15px;color:var(--tx)}
 .tmemo{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--tx);min-height:3em}
 .tdr{cursor:pointer}
 .tchv{flex:none;align-self:center;color:var(--mut);font-size:14px;padding:0 4px}
@@ -571,8 +571,7 @@ html[data-theme=am] .sh b,html[data-theme=pm] .sh b{font-weight:700}
 .cell.sat .dn,.wcol.sat .wh{color:var(--gold)}
 html[data-theme=am] .btn.pri,html[data-theme=pm] .btn.pri{color:var(--gold)}
 #clkSvg text.sel{fill:var(--onacc)}
-/* 習慣帯：7日分を固定の列にして、達成・未達成でそろえる */
-.hbc.jl{margin-left:-3px}
+/* 習慣帯：7日分を固定の列にして、達成・未達成でそろえる（枠はつなげない） */
 /* ロック画面の日付 */
 .lkdt{font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--tx);margin-top:-4px}
 .lkdt:empty{display:none}
@@ -1148,11 +1147,11 @@ function renderTQ(){
     `<div style="margin-top:8px">${calHTML(q.calY,q.calM,k=>k===q.due,()=>false)}</div>`+
     (q.due?`<div class="lbl">期限の時刻</div><div class="chips"><button type="button" class="chip" data-qt="1">${q.dueT||'指定なし（23:59まで）'}</button>${q.dueT?'<button type="button" class="chip" data-qt="x">✕</button>':''}</div>`:'')+
     `<div class="lbl">所要時間</div>`+durDG(q.dur)+
-    `<div class="lbl">メモ</div><textarea class="in memo" id="tqMemo" rows="3" maxlength="600">${esc(q.memo||'')}</textarea>`;
+    `<div class="lbl lblr">メモ<button type="button" class="mic sm mmic" aria-label="メモを音声入力">音声</button></div><textarea class="in memo" id="tqMemo" rows="3" maxlength="600">${esc(q.memo||'')}</textarea>`;
 }
 $('#tqBody').addEventListener('input',e=>{if(e.target.id==='tqMemo'&&TQ)TQ.memo=e.target.value});
 $('#tqBody').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||!TQ)return;const d=b.dataset,q=TQ;
+  const b=e.target.closest('button');if(!b||!TQ||b.classList.contains('mmic'))return;const d=b.dataset,q=TQ;
   if(d.cd){q.due=d.cd}
   else if(d.cn){q.calM+=+d.cn;if(q.calM<0){q.calM=11;q.calY--}if(q.calM>11){q.calM=0;q.calY++}}
   else if(d.qd==='none'){q.due='';q.dueT=''}
@@ -1390,7 +1389,7 @@ function buildFields(){
       `<div class="row3"><div class="fl">期限の時刻<button type="button" class="in tbtn" id="f-dueT" data-clk="dueT"></button></div></div>`+
       `<div class="lbl">所要時間</div><div id="durBox"></div>`+
       `<div class="lbl" id="progLbl">済んだ時間</div><div id="progBox"></div>`+
-      `<div class="lbl">メモ</div><textarea class="in memo" id="f-memo" rows="3" maxlength="600" autocomplete="off"></textarea>`;
+      `<div class="lbl lblr">メモ<button type="button" class="mic sm mmic" aria-label="メモを音声入力">音声</button></div><textarea class="in memo" id="f-memo" rows="3" maxlength="600" autocomplete="off"></textarea>`;
   }
   $('#fields').innerHTML=h;syncFields();
 }
@@ -1441,7 +1440,7 @@ function checkConflict(){
 }
 $('#fields').addEventListener('input',e=>{if(e.target.id==='f-memo')SH.v.memo=e.target.value});
 $('#fields').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const v=SH.v,d=b.dataset;
+  const b=e.target.closest('button');if(!b||b.classList.contains('mmic'))return;const v=SH.v,d=b.dataset;
   if(d.clk){openClockFor(d.clk);return}
   if(d.cd){
     const key=calKey();
@@ -2109,8 +2108,8 @@ function renderHabits(){
     html=hbSorted().map(h=>{
       const st=hbStreak(h),dt=!!h.done[tk];
       const cells=days.map((k,i)=>{
-        const on=!!h.done[k],pl=i>0&&!!h.done[days[i-1]],nx=i<6&&!!h.done[days[i+1]];
-        const cls=['hbc',on?'on':'',on&&pl?'jl':'',on&&nx?'jr':'',k===tk?'td':'',(k!==tk&&k!==yk)?'ro':'',(!on&&k<tk)?'miss':''].filter(Boolean).join(' ');
+        const on=!!h.done[k];
+        const cls=['hbc',on?'on':'',k===tk?'td':'',(k!==tk&&k!==yk)?'ro':'',(!on&&k<tk)?'miss':''].filter(Boolean).join(' ');
         return `<button type="button" class="${cls}" data-hbd="${h.id}|${k}" aria-label="${esc(h.name)} ${md(k)}"></button>`;
       }).join('');
       return `<div class="hbr" style="${hbStyle(h)}"><button type="button" class="hbn" data-hb="${h.id}">${esc(h.name)}</button><div class="hbch">${cells}</div><div class="hbs${st>0&&!dt&&!h.achieved?' risk':''}${h.achieved?' ach':''}">${h.achieved?'<b>達成</b>':h.goal?`<b>${st}</b>/${h.goal}`:`<b>${st}</b>日`}</div></div>`;
@@ -2338,6 +2337,19 @@ $('#micS').addEventListener('click',()=>{
     if(sp.todo&&SH.mode!=='todo')setMode('todo');
     inp.value=sp.text||txt;onSmart();
   });
+});
+// ToDoのメモ欄：音声で今あるメモの後ろに追記する
+function memoVoice(btn,ta,set){
+  const base=ta.value;
+  voice(btn,txt=>{const v=((base&&!/\n$/.test(base)?base+'\n':base)+txt).slice(0,600);ta.value=v;set(v)});
+}
+$('#tqBody').addEventListener('click',e=>{
+  const b=e.target.closest('.mmic');if(!b||!TQ)return;
+  memoVoice(b,$('#tqMemo'),v=>{TQ.memo=v});
+});
+$('#fields').addEventListener('click',e=>{
+  const b=e.target.closest('.mmic');if(!b||!SH)return;
+  memoVoice(b,$('#f-memo'),v=>{SH.v.memo=v});
 });
 $('#micT').addEventListener('click',()=>{
   voice($('#micT'),(txt,fin)=>{

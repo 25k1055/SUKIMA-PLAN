@@ -26,7 +26,7 @@ Agenda & Acta（アプリ版）
      iPhone(Safari): 共有ボタン → 「ホーム画面に追加」
 
 ■ 更新するとき
-  ai_project.html を差し替え、sw.js の V（'agenda-and-acta-v14'）を v15, v16… に変えてアップロード。
+  ai_project.html を差し替え、sw.js の V（'agenda-and-acta-v15'）を v16, v17… に変えてアップロード。
 
 ■ データについて
   予定などの保存先はブラウザ内で、開くURLごとに別になります。
