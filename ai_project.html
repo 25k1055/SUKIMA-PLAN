@@ -368,7 +368,6 @@ body.sideopen #side{transform:none}
 .rvh b{color:var(--gold);font-size:26px}
 /* todo sheet / stepper / purge */
 .tm .purge{color:var(--seat)}
-.ntn{display:flex;gap:6px;align-items:center;margin-top:6px}
 .sh,.dow,#habitBar,#vbar{touch-action:pan-y}
 #toast{width:max-content;max-width:92vw}
 #clk{z-index:70}
@@ -873,8 +872,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const md=k=>{const d=parseISO(k);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
 
 /* ================= データ ================= */
-const NOTIF0={on:false,lead:10,rv:true,rvT:1260,am:-1,url:'',cid:''};
-function defaults(){return{ver:3,events:[],spans:[],habitLog:[],templates:[],todos:[],skips:[],members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},diary:[],todoKeep:2,notif:{...NOTIF0}}}
+function defaults(){return{ver:3,events:[],spans:[],habitLog:[],templates:[],todos:[],skips:[],members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},diary:[],todoKeep:2}}
 /* v2 への移行: 時間割(1〜10限)の廃止・旧「実施の記録」を新しい振り返りへ */
 function migrateV2(o){
   const tk=todayK(),ttIds=new Set((o.templates||[]).filter(t=>t.tt).map(t=>t.id));
@@ -927,7 +925,6 @@ function fixS(o){
   if(!Array.isArray(o.habitLog))o.habitLog=[];
   if(!o.reviews||typeof o.reviews!=='object')o.reviews={};
   if(![1,2,3].includes(o.todoKeep))o.todoKeep=2;
-  o.notif=Object.assign({...NOTIF0},o.notif||{});
   sanitizeS(o);
   if((o.ver||1)<2)migrateV2(o);
   // 習慣の枠の色は「1つ目・2つ目・3つ目」で決まる。まだ番号がないものには順に振る
@@ -951,7 +948,7 @@ function load(){
   return defaults();
 }
 let S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedSync()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let undoSnap=null;
 const snap=()=>{undoSnap=JSON.stringify(S)};
 function commit(){save();renderAll()}
@@ -1453,7 +1450,7 @@ const HINTS={event:'',tpl:'',todo:''};
 function mkV(mode,o={}){
   if(mode==='event'){
     const date=o.date||sel,s=o.start??autoSlot(60,date,false).start;
-    return{title:o.title||'',date,start:s,end:o.end??Math.min(s+60,1440),cat:o.cat||'gray',pv:!!o.pv,nt:o.nt,span:!!o.span,to:o.to||''};
+    return{title:o.title||'',date,start:s,end:o.end??Math.min(s+60,1440),cat:o.cat||'gray',pv:!!o.pv,span:!!o.span,to:o.to||''};
   }
   if(mode==='tpl')return{title:o.title||'',days:o.days||[],start:o.start??540,end:o.end??630,cat:o.cat||'navy',from:o.from||'',to:o.to||''};
   return{title:o.title||'',due:o.due||'',dueT:o.dueT||'',dur:o.dur||0,prog:o.prog||0,memo:o.memo||''};
@@ -1475,7 +1472,7 @@ function openEdit(type,id){
     openSheet({mode:'event',edit:{type,id},v:{title:x.title,date:x.from,to:x.to,span:true,start:540,end:600,cat:x.cat,pv:!!x.pv,memo:x.memo||''}});
   }else if(type==='event'){
     const e=S.events.find(x=>x.id===id);if(!e)return;
-    openSheet({mode:'event',edit:{type,id},v:{title:e.title,date:e.date,start:e.start,end:e.end,cat:e.cat,nt:e.nt,pv:!!e.pv,span:false,to:'',memo:e.memo||''}});
+    openSheet({mode:'event',edit:{type,id},v:{title:e.title,date:e.date,start:e.start,end:e.end,cat:e.cat,pv:!!e.pv,span:false,to:'',memo:e.memo||''}});
   }else if(type==='tpl'){
     const t=S.templates.find(x=>x.id===id);if(!t)return;
     openSheet({mode:'tpl',edit:{type,id},v:{title:t.title,days:[...t.days],start:t.start,end:t.end,cat:t.cat,from:t.from||'',to:t.to||''}});
@@ -1501,7 +1498,7 @@ $('#dupBody').addEventListener('click',e=>{
   const k=b.dataset.cd;if(!k)return;
   snap();const o=DUP.src;
   if(DUP.span){const len=Math.round((parseISO(o.to)-parseISO(o.from))/864e5);const n={id:uid(),title:o.title,cat:o.cat,from:k,to:iso(addDays(parseISO(k),len))};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.spans.push(n)}
-  else{const n={id:uid(),title:o.title,cat:o.cat,date:k,start:o.start,end:o.end};if(o.pv)n.pv=true;if(o.nt!=null)n.nt=o.nt;if(o.memo)n.memo=o.memo;S.events.push(n)}
+  else{const n={id:uid(),title:o.title,cat:o.cat,date:k,start:o.start,end:o.end};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.events.push(n)}
   closeDup();closeSheet();commit();setSel(k);toast('✓ '+md(k)+' にコピーしました');
 });
 $('#dupBtn').onclick=()=>openDup();$('#dupX').onclick=closeDup;
@@ -1528,14 +1525,13 @@ function setMode(mode){
 $('#mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SH.locked=true;if(b.dataset.m!==SH.mode)setMode(b.dataset.m);$('#smart').focus()});
 
 const catChips=()=>`<div class="lbl">色</div><div class="ccs">${Object.entries(CATS).map(([k,c])=>`<button type="button" class="ctab c-${k}" data-cat="${k}" aria-label="${c.n}" title="${c.n}"></button>`).join('')}</div>`;
-const ntChips=()=>`<div class="lbl">通知設定</div><div class="chips">${[['既定','d'],['なし',-1],['開始時',0],['5分前',5],['10分前',10],['30分前',30],['1時間前',60]].map(([l,n])=>`<button type="button" class="chip" data-nt="${n}">${l}</button>`).join('')}</div>`;
 const MEMO_F=`<div class="lbl lblr">メモ<button type="button" class="mic sm mmic" aria-label="メモを音声入力">音声</button></div><textarea class="in memo" id="f-memo" rows="3" maxlength="600" autocomplete="off"></textarea>`;
 function buildFields(){
   const m=SH.mode;let h='';
   const times=`<div class="row3" id="tmRow"><div class="fl">開始<button type="button" class="in tbtn" id="f-start" data-clk="start"></button></div><div class="fl">終了<button type="button" class="in tbtn" id="f-end" data-clk="end"></button></div></div>`;
   if(m==='event'){
     h=`<div class="chips"><button type="button" class="chip" data-span="1">複数日</button><span class="spi" id="spInfo"></span></div><div id="cal" style="margin-top:8px"></div>`+times+catChips()+
-      `<div id="ntBox">${ntChips()}</div><div class="lbl">共有</div><div class="chips"><button type="button" class="chip" data-pv="1">予定名を隠す</button></div>`+
+      `<div class="lbl">共有</div><div class="chips"><button type="button" class="chip" data-pv="1">予定名を隠す</button></div>`+
       `<div class="hint">メモは共有されません（自分の端末だけに保存されます）。</div>`+MEMO_F;
   }else if(m==='tpl'){
     h=`<div class="dows">${WD.map((w,i)=>`<button type="button" class="chip" data-dow="${i}">${w}</button>`).join('')}</div>`+
@@ -1580,14 +1576,13 @@ function syncFields(){
     $$('#fields [data-due]').forEach(b=>b.classList.toggle('on',!v.due));
   }
   const sp=SH.mode==='event'&&!!v.span;
-  [['tmRow'],['ntBox']].forEach(([id])=>{const e=document.getElementById(id);if(e)e.style.display=sp?'none':''});
+  [['tmRow']].forEach(([id])=>{const e=document.getElementById(id);if(e)e.style.display=sp?'none':''});
   $$('#fields [data-span]').forEach(b=>b.classList.toggle('on',sp));
   const si=document.getElementById('spInfo');
   if(si)si.textContent=sp?(v.to&&v.to>v.date?`${md(v.date)} 〜 ${md(v.to)}　${Math.round((parseISO(v.to)-parseISO(v.date))/864e5)+1}日間`:(SH.pickTo?'終了日を選んでください':'開始日・終了日の順にタップ')):'';
   $$('#fields [data-cat]').forEach(b=>b.classList.toggle('on',b.dataset.cat===v.cat));
   $$('#fields [data-dow]').forEach(b=>b.classList.toggle('on',(v.days||[]).includes(+b.dataset.dow)));
   $$('#fields [data-pv]').forEach(b=>b.classList.toggle('on',!!v.pv));
-  $$('#fields [data-nt]').forEach(b=>b.classList.toggle('on',(v.nt==null?'d':String(v.nt))===b.dataset.nt));
   $$('#fields [data-calt]').forEach(b=>b.classList.toggle('on',b.dataset.calt===(SH.calT||'from')));
   const ci=document.getElementById('calInfo');
   if(ci)ci.textContent=`${v.from?md(v.from):'—'} 〜 ${v.to?md(v.to):'—'}`;
@@ -1616,7 +1611,6 @@ $('#fields').addEventListener('click',e=>{
   }
   else if(d.cn){SH.calM+=+d.cn;if(SH.calM<0){SH.calM=11;SH.calY--}if(SH.calM>11){SH.calM=0;SH.calY++}}
   else if(d.calt){SH.calT=d.calt}
-  else if(d.nt!==undefined){v.nt=d.nt==='d'?undefined:+d.nt}
   else if(d.span!==undefined){v.span=!v.span;v.to='';SH.pickTo=false}
   else if(d.ds!==undefined){v.dur=durStep(v.dur,d.ds)}
   else if(d.ps!==undefined){v.prog=durStep(v.prog,d.ps,v.dur||0)}
@@ -1689,11 +1683,11 @@ function saveSheet(applyTpl){
     if(v.end<=v.start)v.end=Math.min(v.start+60,1440);
     if(ed&&ed.type==='span'){                                // 帯を1日の予定に変更
       S.spans=S.spans.filter(x=>x.id!==ed.id);
-      const ne={id:ed.id,title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(v.nt!=null)ne.nt=v.nt;if(mm)ne.memo=mm;S.events.push(ne);
+      const ne={id:ed.id,title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(mm)ne.memo=mm;S.events.push(ne);
       const d1=v.date;closeSheet();commit();setSel(d1);toast('✓ '+md(d1)+' '+fmtT(v.start)+'–'+fmtT(v.end));return;
     }
-    if(SH.edit){const e=S.events.find(x=>x.id===SH.edit.id);if(e){Object.assign(e,{title,cat:v.cat,date:v.date,start:v.start,end:v.end});if(v.nt!=null)e.nt=v.nt;else delete e.nt;if(v.pv)e.pv=true;else delete e.pv;if(mm)e.memo=mm;else delete e.memo}}
-    else{const ne={id:uid(),title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(v.nt!=null)ne.nt=v.nt;if(mm)ne.memo=mm;S.events.push(ne)}
+    if(SH.edit){const e=S.events.find(x=>x.id===SH.edit.id);if(e){Object.assign(e,{title,cat:v.cat,date:v.date,start:v.start,end:v.end});delete e.nt;if(v.pv)e.pv=true;else delete e.pv;if(mm)e.memo=mm;else delete e.memo}}
+    else{const ne={id:uid(),title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(mm)ne.memo=mm;S.events.push(ne)}
     const d=v.date;closeSheet();commit();setSel(d);
     toast('✓ '+md(d)+' '+fmtT(v.start)+'–'+fmtT(v.end));
   }else if(m==='tpl'){
@@ -1788,7 +1782,7 @@ $('#imp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   if(f.size>20e6){toast('ファイルが大きすぎます',false);e.target.value='';return}
   const rd=new FileReader();
-  rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!isObj(o)||!Array.isArray(o.events))throw 0;snap();S=fromObj(o);S.notif={...NOTIF0};purgeTodos();commit();renderMgrIfOpen();toast('バックアップを読み込みました（通知の設定は初期状態に戻しました）')}
+  rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!isObj(o)||!Array.isArray(o.events))throw 0;snap();S=fromObj(o);purgeTodos();commit();renderMgrIfOpen();toast('バックアップを読み込みました')}
     catch(_){toast('読み込めないファイルです',false)}};
   rd.readAsText(f);e.target.value='';
 });
@@ -1926,11 +1920,11 @@ window.addEventListener('pageshow',e=>{if(e.persisted)lkReturn()});
 function tick(){
   updateNow();if(!LK&&lkGet())lkSeen();
   if(purgeTodos())renderAll();else renderTodo();
-  applyTheme();renderHabits();renderRecord();localNotifyTick();
+  applyTheme();renderHabits();renderRecord();
   if(Date.now()-lastR>300000&&!DR&&!LP){lastR=Date.now();renderWeek();renderDay()}
 }
 setInterval(tick,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyTheme();purgeTodos();renderAll();localNotifyTick()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){applyTheme();purgeTodos();renderAll()}});
 
 /* ================= 長押しドラッグ（予定の移動） ================= */
 let LP=null,DR=null,dragEnd=0;
@@ -2613,17 +2607,9 @@ function hbArchive(id){
 $('#hbX').onclick=closeHabit;
 $('#hb').addEventListener('click',e=>{if(e.target.id==='hb')closeHabit()});
 
-/* ================= 設定パネルの追加項目（通知・習慣・ToDo自動削除） ================= */
+/* ================= 設定パネルの追加項目（ロック・習慣・ToDo自動削除） ================= */
 function mgrExtra(){
-  const n=S.notif,leads=[[-1,'なし'],[0,'開始時'],[5,'5分前'],[10,'10分前'],[30,'30分前'],[60,'1時間前']];
-  let h=`<div class="sech">通知設定</div>`+
-    `<div class="chips"><button class="btn${n.on?'':' pri'}" id="ntToggle">${n.on?'通知をオフにする':'通知をオンにする'}</button><button class="btn" id="ntTest">テスト</button></div>`+
-    `<div class="hint">${esc(ntStatus())}</div>`+
-    `<div class="lbl">予定の通知（既定）</div><div class="chips">${leads.map(([v,l])=>`<button class="chip${n.lead===v?' on':''}" data-nl="${v}">${l}</button>`).join('')}</div>`+
-    `<div class="ntn"><label class="sw" style="flex:1"><input type="checkbox" id="ntRv" ${n.rv?'checked':''}>夜の振り返り通知</label><button class="btn" id="ntRvT">${fmtT(n.rvT)}</button></div>`+
-    `<div class="lbl">朝の通知（今日の予定とToDo）</div><div class="chips"><button class="chip${n.am<0?' on':''}" data-am="-1">なし</button><button class="chip${n.am>=0?' on':''}" data-am="t">${n.am>=0?fmtT(n.am):'時刻を決める'}</button></div>`+
-    `<div class="lbl">通知サーバーのURL</div><input class="in" id="ntUrl" type="url" inputmode="url" placeholder="https://sukima-push.○○.workers.dev" value="${esc(n.url||'')}" autocomplete="off" autocapitalize="off">`+
-    `<div class="hint">未設定でも、アプリを開いている間は通知されます。閉じていても届けるには、push-server フォルダの手順でサーバーを作り、そのURLをここに貼ります。</div>`;
+  let h='';
   const lg=lkGrace();
   h+=`<div class="sech">ロック</div>`+(lkGet()?`<div class="hint">パスコード: オン（3桁）。</div>`+
     `<div class="lbl">もう一度パスコードを求めるまでの時間</div><div class="chips">${[[0,'すぐ'],[60000,'1分'],[300000,'5分']].map(([v,l])=>`<button class="chip${lg===v?' on':''}" data-lg="${v}">${l}</button>`).join('')}</div>`+
@@ -2640,11 +2626,6 @@ function mgrExtra(){
 }
 function mgrClick(b){
   const d=b.dataset;
-  if(b.id==='ntToggle'){toggleNotif();return true}
-  if(b.id==='ntTest'){testNotif();return true}
-  if(d.nl!==undefined){S.notif.lead=+d.nl;save();renderMgr();return true}
-  if(b.id==='ntRvT'){openClock({label:'振り返り通知の時刻',v:S.notif.rvT,cb:m=>{S.notif.rvT=m;save();renderMgr()}});return true}
-  if(d.am!==undefined){if(d.am==='-1'){S.notif.am=-1;save();renderMgr()}else openClock({label:'朝の通知の時刻',v:S.notif.am>=0?S.notif.am:450,cb:m=>{if(m==null)return;S.notif.am=m;save();renderMgr()}});return true}
   if(d.lg!==undefined){lkOptPut({gr:+d.lg});renderMgr();return true}
   if(b.id==='lkSet'){$('#mgr').classList.add('hide');lkStart('set1');return true}
   if(b.id==='lkChg'){$('#mgr').classList.add('hide');lkStart('check-change');return true}
@@ -2657,8 +2638,6 @@ function mgrClick(b){
 function mgrChange(e){
   const t=e.target;
   if(t.id==='lkTt'){lkOptPut({tt:t.checked})}
-  else if(t.id==='ntRv'){S.notif.rv=t.checked;save()}
-  else if(t.id==='ntUrl'){S.notif.url=t.value.trim().replace(/\/+$/,'');S.notif.srv=false;save();if(S.notif.on&&S.notif.url)subscribePush().then(()=>renderMgrIfOpen())}
 }
 
 /* ================= 音声入力（話した日時を自動で振り分け） ================= */
@@ -2764,161 +2743,6 @@ $('#micT').addEventListener('click',()=>{
     if(due||p.dur)openTQ({title:inp.value.trim(),due,dueT,dur:p.dur||0});    // 確認シートで「追加」
   });
 });
-
-/* ================= 通知（アプリ内 + サーバーからのWeb Push） ================= */
-const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const isStandalone=()=>(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-const ntSupported=()=>'Notification' in window&&'serviceWorker' in navigator;
-function ntStatus(){
-  const n=S.notif;
-  if(!ntSupported())return 'このブラウザは通知に未対応です。';
-  if(isIOS&&!isStandalone())return 'iPhoneは、共有ボタンから「ホーム画面に追加」したアプリを開いて、通知をオンにしてください（iOS 16.4以降）。';
-  if(Notification.permission==='denied')return '通知がブロックされています。端末・ブラウザの設定から許可してください。';
-  if(!n.on)return 'オフ';
-  if(n.url&&n.srv)return '✓ オン（サーバー経由：アプリを閉じていても届きます）';
-  if(n.url)return 'オン（サーバーに未接続。URLを確認してください）';
-  return '✓ オン（アプリを開いている間のみ）';
-}
-const leadOf=e=>e.nt!=null?e.nt:S.notif.lead;
-const atMin=(k,min)=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,Math.floor(min/60),min%60).getTime()};
-/* from より後に通知時刻が来る予定・振り返りの一覧（今後14日） */
-/* 朝の通知の本文: その日の予定（帯も含む）と、優先度の高いToDo（3件まで） */
-function amBody(k){
-  const ev=S.events.filter(e=>e.date===k).sort((a,b)=>a.start-b.start),sp=S.spans.filter(x=>x.from<=k&&k<=x.to),n=ev.length+sp.length;
-  const items=[...sp.map(x=>'終日 '+x.title),...ev.map(e=>fmtT(e.start)+' '+e.title)];
-  let a=n?`予定${n}件 ・ ${items.slice(0,3).join(' ・ ')}${n>3?` ほか${n-3}件`:''}`:'予定なし。ToDoのみ';
-  const td=S.todos.filter(t=>!t.done).map(t=>({t,i:todoInfo(t)})).sort((x,y)=>x.i.slack===y.i.slack?x.t.created-y.t.created:x.i.slack<y.i.slack?-1:1).slice(0,3);
-  if(td.length)a+='\nToDo: '+td.map(x=>x.t.title+(x.t.due?`（${md(x.t.due.slice(0,10))}まで）`:'')).join(' ・ ');
-  else if(!n)a='予定なし';
-  return a.length>180?a.slice(0,179)+'…':a;
-}
-function buildQueue(from){
-  const nt=S.notif,q=[];if(!nt.on)return q;
-  const tk=iso(new Date(from-864e5)),lim=Date.now()+14*864e5;
-  for(const e of S.events){
-    if(e.date<tk)continue;
-    const ld=leadOf(e);if(ld<0)continue;
-    const t=atMin(e.date,e.start)-ld*60000;
-    if(t<=from||t>lim)continue;
-    q.push({t,title:e.title,body:(ld?`${ld>=60?ld/60+'時間':ld+'分'}後 ・ `:'開始 ・ ')+`${fmtT(e.start)}–${fmtT(e.end)}`,tag:'ev-'+e.id,url:'./ai_project.html?d='+e.date});
-  }
-  if(nt.rv){
-    for(let i=-1;i<14;i++){
-      const k=iso(addDays(startOfDay(new Date()),i)),evs=S.events.filter(e=>e.date===k);
-      if(!evs.length||S.reviews[k])continue;
-      const t=atMin(k,nt.rvT);if(t<=from||t>lim)continue;
-      q.push({t,title:'今日の振り返り',body:`${evs.length}件の予定を確認して登録しましょう`,tag:'rv-'+k,url:'./ai_project.html?review='+k});
-    }
-  }
-  if(nt.am>=0){
-    for(let i=-1;i<14;i++){
-      const k=iso(addDays(startOfDay(new Date()),i)),t=atMin(k,nt.am);
-      if(t<=from||t>lim)continue;
-      q.push({t,title:'今日の予定',body:amBody(k),tag:'am-'+k,url:'./ai_project.html?d='+k});
-    }
-  }
-  return q.sort((a,b)=>a.t-b.t).slice(0,300);
-}
-async function showNote(it){
-  try{
-    if('Notification' in window&&Notification.permission==='granted'){
-      const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
-      if(reg){await reg.showNotification(it.title,{body:it.body,tag:it.tag,icon:'icon-192.png',badge:'icon-192.png',data:{url:it.url}});return}
-      new Notification(it.title,{body:it.body,tag:it.tag,icon:'icon-192.png'});return;
-    }
-  }catch(_){}
-  toast(`${it.title}　${it.body}`,false);
-}
-const FIRED_KEY='sukima_fired';
-function localNotifyTick(){
-  const nt=S.notif;if(!nt||!nt.on)return;
-  const now=Date.now();let fired={};
-  try{fired=JSON.parse(localStorage.getItem(FIRED_KEY)||'{}')}catch(_){}
-  let ch=false;
-  buildQueue(now-90000).filter(i=>i.t<=now).forEach(i=>{
-    const key=i.tag+'@'+i.t;if(fired[key])return;
-    fired[key]=now;ch=true;showNote(i);
-  });
-  Object.keys(fired).forEach(k=>{if(now-fired[k]>2*864e5){delete fired[k];ch=true}});
-  if(ch)try{localStorage.setItem(FIRED_KEY,JSON.stringify(fired))}catch(_){}
-}
-async function api(path,body,method){
-  const u=S.notif.url;if(!u)throw new Error('nourl');
-  const r=await fetch(u+path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  if(!r.ok)throw new Error('http'+r.status);
-  return r.json().catch(()=>({}));
-}
-const b64uToU8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u};
-async function subscribePush(quiet){
-  const nt=S.notif;
-  if(!nt.on||!nt.url||!ntSupported()||!('PushManager' in window))return false;
-  try{
-    const reg=await navigator.serviceWorker.ready;
-    const {key}=await (await fetch(nt.url+'/vapid')).json();
-    let sub=await reg.pushManager.getSubscription();
-    if(sub&&sub.options&&sub.options.applicationServerKey&&b64(new Uint8Array(sub.options.applicationServerKey))!==key){await sub.unsubscribe();sub=null}
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(key)});
-    if(!nt.cid)nt.cid=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
-    await api('/sub',{cid:nt.cid,sub:sub.toJSON()});
-    nt.srv=true;save();syncSig='';await syncPush();
-    if(!quiet)toast('✓ サーバー通知をオンにしました',false);
-    return true;
-  }catch(err){
-    nt.srv=false;save();
-    if(!quiet)toast('通知サーバーに接続できませんでした',false);
-    return false;
-  }
-}
-let syncT=0,syncSig='';
-function schedSync(){
-  const nt=S&&S.notif;if(!nt||!nt.on||!nt.url||!nt.cid||!nt.srv)return;
-  clearTimeout(syncT);syncT=setTimeout(syncPush,2500);
-}
-async function syncPush(){
-  const nt=S.notif;if(!nt.on||!nt.url||!nt.cid||!nt.srv)return;
-  const items=buildQueue(Date.now()),sig=JSON.stringify(items.map(i=>[i.t,i.tag,i.title,i.body]));
-  if(sig===syncSig)return;
-  try{await api('/sync',{cid:nt.cid,items});syncSig=sig}catch(_){}
-}
-async function toggleNotif(){
-  const nt=S.notif;
-  if(nt.on){
-    nt.on=false;nt.srv=false;save();
-    try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(_){}
-    try{if(nt.url&&nt.cid)await api('/sub?cid='+encodeURIComponent(nt.cid),null,'DELETE')}catch(_){}
-    renderMgrIfOpen();toast('通知をオフにしました',false);return;
-  }
-  if(!ntSupported()){toast('このブラウザは通知に未対応です',false);return}
-  if(isIOS&&!isStandalone()){toast('iPhoneは「ホーム画面に追加」したアプリから使えます',false);renderMgrIfOpen();return}
-  let perm=Notification.permission;
-  if(perm==='default')perm=await Notification.requestPermission();
-  if(perm!=='granted'){toast('通知が許可されませんでした',false);renderMgrIfOpen();return}
-  nt.on=true;save();renderMgrIfOpen();
-  if(nt.url)await subscribePush();else toast('✓ オン（アプリを開いている間のみ）',false);
-  renderMgrIfOpen();
-}
-async function testNotif(){
-  const nt=S.notif,it={title:'Agenda & Acta',body:'通知のテストです',tag:'test',url:'./ai_project.html'};
-  if(nt.on&&nt.url&&nt.cid&&nt.srv){
-    try{await api('/test',{cid:nt.cid});toast('サーバーからテスト通知を送りました',false);return}
-    catch(_){toast('サーバーに接続できませんでした。この端末から通知します',false)}
-  }
-  if('Notification' in window&&Notification.permission==='granted')showNote(it);else toast('先に通知をオンにしてください',false);
-}
-/* 通知タップ・URL（?review=日付 / ?d=日付）から該当の画面へ */
-function handleDeepLink(url){
-  try{
-    const u=new URL(url,location.href),r=u.searchParams.get('review'),d=u.searchParams.get('d'),ok=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'');
-    if(ok(r)){setSel(r);goPair(0)}else if(ok(d))setSel(d);
-  }catch(_){}
-}
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)handleDeepLink(e.data.go)});
-function bootExtras(){
-  const nt=S.notif;
-  if(nt.on&&ntSupported()&&Notification.permission!=='granted'){nt.on=false;nt.srv=false;save()}   // 許可が取り消されていたらオフに戻す
-  if(nt.on){localNotifyTick();if(nt.url)subscribePush(true)}
-  if(location.search){handleDeepLink(location.href);try{history.replaceState(null,'',location.pathname)}catch(_){}}
-}
 
 /* ================= 共有（招待）・共通の空き・書き出し ================= */
 let viewAs='me',ppCode=null,FR_SLOTS=[],FB_SLOTS=[];
@@ -3235,7 +3059,6 @@ layout();
 goMonth(visIdx,false);
 scrollDayDefault();
 remindBackup();
-bootExtras();
 })();
 </script>
 </body>
