@@ -60,14 +60,11 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 .sh b{color:var(--bw);font-size:15px;white-space:nowrap}
 .sh .note{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* category colors（予定のカラータブ・8色） */
-.c-beige{--c:#deb887;--t:#000}
-.c-yellow{--c:#ffd700;--t:#000}
+/* category colors（予定のカラータブ・5色。橙=定型 / 茶=ToDo / グレー・青・紺=自分で追加する予定） */
 .c-orange{--c:#b85c22;--t:#fffafa}
 .c-brown{--c:#a67c52;--t:#000}
 .c-navy{--c:#191970;--t:#fffafa}
 .c-blue{--c:#4b4bb5;--t:#fffafa}
-.c-wisteria{--c:#8f86d6;--t:#000}
 .c-gray{--c:#3a3a3a;--t:#fffafa}
 .mb,.ev,.db{box-shadow:inset 0 0 0 1px rgba(var(--txc),.22)}
 
@@ -116,7 +113,7 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 .in:focus{outline:2px solid var(--sea);border-color:var(--sea)}
 #todoList{flex:1;min-height:0;overflow:auto;padding:2px 8px 10px}
 .tdr{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-left:6px solid var(--lc,var(--line));border-radius:10px;margin-bottom:6px;background:var(--bg2)}
-.tdr.lv1{--lc:var(--bw)}.tdr.lv2{--lc:var(--sea)}.tdr.lv3{--lc:var(--ind)}
+.tdr{--lc:var(--c)}
 .tdr.done{opacity:.45}.tdr.done .tt{text-decoration:line-through}
 .ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--bw);background:none;color:var(--tx);font-weight:800;line-height:1;padding:0}
 .tdr.done .ck{background:var(--sea);border-color:var(--sea)}
@@ -125,9 +122,6 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 .tm{font-size:11px;color:var(--mut);margin-top:2px;line-height:1.5}
 .tm b{color:var(--tx)}
 .pb{display:inline-block;font-size:10px;font-weight:700;padding:0 6px;border-radius:999px;border:1px solid var(--line);margin-right:4px;color:var(--tx)}
-.pb.lv1{background:var(--bw);color:var(--onacc);border-color:var(--bw)}
-.pb.lv2{background:var(--sea);color:var(--tx);border-color:var(--sea)}
-.pb.lv3{background:var(--ind);border-color:var(--sea)}
 
 /* ===== overlays ===== */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;z-index:50}
@@ -207,11 +201,7 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 .wcol.sel .wh{box-shadow:inset 0 -3px var(--gold)}
 .wcol.sel{outline:1px solid rgba(var(--bwc),.45);outline-offset:-1px}
 .in:focus{outline-color:var(--gold);border-color:var(--gold)}
-.tdr.lv1{--lc:var(--gold)}.tdr.lv2{--lc:#a67c52}.tdr.lv3{--lc:var(--sea)}
 .tdr.done .ck{background:var(--gold);border-color:var(--gold);color:var(--onacc)}
-.pb.lv1{background:var(--gold);color:var(--onacc);border-color:var(--gold)}
-.pb.lv2{background:#a67c52;color:var(--onacc);border-color:#a67c52}
-.pb.lv3{background:var(--sea);color:var(--tx);border-color:var(--sea)}
 .mtabs button.on{background:var(--gold);color:var(--onacc)}
 .chip.on{background:var(--sea);border-color:var(--gold);color:var(--tx)}
 .cc.rng{background:rgba(25,25,112,.85)}
@@ -253,8 +243,6 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .tabs button.on,.mtabs button.on{background:var(--bw);color:var(--onacc)}
 .btn.pri{background:var(--bw);border-color:var(--bw);color:var(--onacc)}
 .in:focus{outline-color:var(--bw);border-color:var(--bw)}
-.tdr.lv1{--lc:var(--bw)}
-.pb.lv1{background:var(--bw);border-color:var(--bw);color:var(--onacc)}
 #toast{border-color:var(--bw)}
 #toast button{background:var(--bw);color:var(--onacc)}
 .sw input{accent-color:var(--bw)}
@@ -451,10 +439,9 @@ body.vm #habitBar{display:none}
 .chip.on{background:none;color:var(--tx);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea);font-weight:700}
 .cc.on{background:none;border:2px solid var(--sea);color:var(--tx);font-weight:800}
 body.vm .vc.on{background:none;color:var(--tx);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
-.pb.lv3{background:none;color:var(--seat);border-color:var(--sea)}
 .btn.pri{background:var(--bw);border-color:var(--bw);color:var(--onacc)}
 .cdot{display:inline-block;flex:none;width:14px;height:14px;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--txc),.25);vertical-align:-2px;margin-right:4px}
-.ccs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:6px}
+.ccs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 .ctab{position:relative;height:42px;min-width:0;border-radius:8px;border:2px solid transparent;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--txc),.28);padding:0;color:var(--t);font-size:18px;font-weight:900;line-height:1}
 .ctab.on{border-color:var(--tx)}
 .ctab.on::after{content:'✓'}
@@ -516,13 +503,10 @@ body.vm .vc.on{color:var(--tx);border-color:var(--sea);box-shadow:inset 0 0 0 1p
 .btn.pri{background:none;border:1px solid var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold);font-weight:700}
 .btn.warn{border-color:var(--sea);color:var(--seat)}
 /* 予定ブロック：塗りは残すが、落ち着いた色＋細い金の縁 */
-.c-beige{--c:#cdb48a;--t:var(--ink)}
-.c-yellow{--c:#d2b550;--t:var(--ink)}
 .c-orange{--c:#9c5428;--t:var(--tx)}
 .c-brown{--c:#8c6a45;--t:var(--tx)}
 .c-navy{--c:#222a63;--t:var(--tx)}
 .c-blue{--c:#475a93;--t:var(--tx)}
-.c-wisteria{--c:#a39cc4;--t:var(--ink)}
 .c-gray{--c:#3a3631;--t:var(--tx)}
 .mb,.ev,.db,.spb{box-shadow:inset 0 0 0 1px rgba(var(--rimc),.5);font-weight:600}
 .mb.more{box-shadow:none;background:none}
@@ -551,21 +535,15 @@ body{color-scheme:var(--cs)}
 input,select,textarea{color-scheme:var(--cs)}
 html[data-theme=am]{--cs:light;--bg:#f3e6d6;--bg2:#efdfcd;--tx:#33231c;--txc:51,35,28;--mut:rgba(51,35,28,.62);--line:rgba(165,123,80,.28);--rule:#a57b50;--rulec:165,123,80;--rimc:110,68,38;--gold:#8a5a2b;--goldc:138,90,43;--bw:#8a5a2b;--bwc:138,90,43;--sea:#ab4f24;--seat:#9a4520;--ind:#e7d3b8;--ink:#241a12;--onacc:#fff6ea;--hb0c:#91664a;--hb0t:#91664a;--hb0d:rgba(145,102,74,.5);--hb0g:rgba(145,102,74,.45);--hb1c:#9e7f1c;--hb1t:#9e7f1c;--hb1d:rgba(158,127,28,.5);--hb1g:rgba(158,127,28,.45);--hb2c:#b05a2a;--hb2t:#b05a2a;--hb2d:rgba(176,90,42,.5);--hb2g:rgba(176,90,42,.45);}
 html[data-theme=pm]{--cs:light;--bg:#f8f6fc;--bg2:#f3f0f9;--tx:#2a2440;--txc:42,36,64;--mut:rgba(42,36,64,.62);--line:rgba(154,140,196,.35);--rule:#9a8cc4;--rulec:154,140,196;--rimc:85,57,154;--gold:#55399a;--goldc:85,57,154;--bw:#55399a;--bwc:85,57,154;--sea:#a3541f;--seat:#a3541f;--ind:#e6dff3;--ink:#22212e;--onacc:#f8f6fc;--hb0c:#8a8fa4;--hb0t:#6f7488;--hb0d:rgba(138,143,164,.5);--hb0g:rgba(138,143,164,.45);--hb1c:#6b4fa0;--hb1t:#6b4fa0;--hb1d:rgba(107,79,160,.5);--hb1g:rgba(107,79,160,.45);--hb2c:#b0602c;--hb2t:#b0602c;--hb2d:rgba(176,96,44,.5);--hb2g:rgba(176,96,44,.45);}
-html[data-theme=am] .c-beige{--c:#d2b794;--t:#241a12}
-html[data-theme=am] .c-yellow{--c:#d5b656;--t:#241a12}
 html[data-theme=am] .c-orange{--c:#b45a2a;--t:#fff5e8}
 html[data-theme=am] .c-brown{--c:#916548;--t:#fff5e8}
 html[data-theme=am] .c-navy{--c:#313470;--t:#f5ece0}
 html[data-theme=am] .c-blue{--c:#536699;--t:#f5ece0}
-html[data-theme=am] .c-wisteria{--c:#a89cc0;--t:#241a12}
 html[data-theme=am] .c-gray{--c:#665a50;--t:#f5ece0}
-html[data-theme=pm] .c-beige{--c:#d6c4a4;--t:#22212e}
-html[data-theme=pm] .c-yellow{--c:#d6bd5e;--t:#22212e}
 html[data-theme=pm] .c-orange{--c:#b0602c;--t:#fff6ee}
 html[data-theme=pm] .c-brown{--c:#8c6a55;--t:#fff6ee}
 html[data-theme=pm] .c-navy{--c:#2f3a78;--t:#f4f4fb}
 html[data-theme=pm] .c-blue{--c:#4f6bb0;--t:#f4f4fb}
-html[data-theme=pm] .c-wisteria{--c:#a898d0;--t:#22212e}
 html[data-theme=pm] .c-gray{--c:#6b6f82;--t:#f4f4fb}
 html[data-theme=am] .sh b,html[data-theme=pm] .sh b{font-weight:700}
 .cell.sat .dn,.wcol.sat .wh{color:var(--gold)}
@@ -848,11 +826,19 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const WD=[...'日月火水木金土'];
 const DOWCH='日月火水木金土';
-const CATS={beige:{n:'ベージュ'},yellow:{n:'黄'},orange:{n:'橙'},brown:{n:'茶'},navy:{n:'紺'},blue:{n:'青'},wisteria:{n:'藤'},gray:{n:'グレー'}};
+const CATS={orange:{n:'橙'},brown:{n:'茶'},navy:{n:'紺'},blue:{n:'青'},gray:{n:'グレー'}};
+/* v23: 橙=定型の予定 / 茶=ToDoから作った予定 / グレー・青・紺=自分で追加する予定 */
+const USER_CATS=['gray','blue','navy'];
+/* 廃止した色は近い色へ自動で変える */
+const OLD_CAT={beige:'gray',yellow:'blue',wisteria:'navy'};
 /* v11 以前のラベル(授業・バイトなど)は、近い色へ自動で変える */
 const LEGACY_CAT={study:'navy',exam:'orange',work:'beige',intern:'brown',club:'blue',friend:'wisteria',hobby:'brown',errand:'yellow',trip:'wisteria',other:'gray'};
 const has_=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-const normCat=c=>typeof c!=='string'?'gray':has_(CATS,c)?c:has_(LEGACY_CAT,c)?LEGACY_CAT[c]:'gray';
+const normCat=c=>typeof c!=='string'?'gray':has_(CATS,c)?c:has_(OLD_CAT,c)?OLD_CAT[c]:has_(LEGACY_CAT,c)?normCat(LEGACY_CAT[c]):'gray';
+/* 自分で追加する予定の色（茶→グレー、橙→青 に寄せる） */
+const userCat=c=>{const n=normCat(c);return n==='brown'?'gray':n==='orange'?'blue':n};
+/* 予定1件の色: 定型から作った予定=橙、ToDoから作った予定=茶、それ以外=グレー・青・紺 */
+const evCat=e=>(e.tid!=null&&e.tid!=='')?'orange':(e.todo!=null&&e.todo!=='')?'brown':userCat(e.cat);
 /* 習慣の枠の色（1つ目＝ベージュ・2つ目＝黄・3つ目＝橙）。線と文字にだけ使う */
 const HB_COLS=[{c:'#deb887',t:'#deb887'},{c:'#ffd700',t:'#ffd700'},{c:'#b85c22',t:'#d0763a'}],HB_MAX=3,HB_GOALS=[7,14,21,28,35,42,49,56];
 const HW=72, LH=46; // 日表示: 1時間の幅 / 1レーンの高さ
@@ -894,14 +880,14 @@ function sanitizeS(o){
   const before=sig();
   const okId=v=>(typeof v==='string'||typeof v==='number')&&SAFE_ID.test(String(v));
   const fixId=x=>{if(!okId(x.id))x.id=uid()};
-  const fixCat=x=>{const n=normCat(x.cat);if(x.cat!==n)x.cat=n};
+  const setCat=(x,n)=>{if(x.cat!==n)x.cat=n};
   const fixColor=x=>{if(typeof x.color!=='string'||!SAFE_COLOR.test(x.color))x.color='#ffd700'};
   const list=k=>{o[k]=(Array.isArray(o[k])?o[k]:[]).filter(isObj);return o[k]};
   const fixMemo=x=>{if('memo' in x){if(typeof x.memo!=='string'||!x.memo.trim())delete x.memo;else if(x.memo.length>600)x.memo=x.memo.slice(0,600)}};
-  list('events').forEach(e=>{fixId(e);fixCat(e);fixMemo(e)});
-  list('spans').forEach(x=>{fixId(x);fixCat(x);fixMemo(x)});
-  list('templates').forEach(t=>{fixId(t);fixCat(t);t.days=(Array.isArray(t.days)?t.days:[]).filter(d=>Number.isInteger(d)&&d>=0&&d<=6)});
-  list('todos').forEach(t=>{fixId(t);if('cat' in t)fixCat(t)});
+  list('events').forEach(e=>{fixId(e);setCat(e,evCat(e));fixMemo(e)});
+  list('spans').forEach(x=>{fixId(x);setCat(x,userCat(x.cat));fixMemo(x)});
+  list('templates').forEach(t=>{fixId(t);setCat(t,'orange');t.days=(Array.isArray(t.days)?t.days:[]).filter(d=>Number.isInteger(d)&&d>=0&&d<=6)});
+  list('todos').forEach(t=>{fixId(t);if('cat' in t)setCat(t,'brown')});
   list('habits').forEach(h=>{fixId(h);fixColor(h);if(!isObj(h.done))h.done={}});
   list('habitLog').forEach(x=>fixColor(x));
   // 日記(v17): 日付・時刻・一言を想定した形に限定する
@@ -940,6 +926,7 @@ function load(){
     if(j){const o=JSON.parse(j);
       if((o.ver||1)<2){try{localStorage.setItem(KEY+'_pre_v2',j)}catch(_){}}   // 移行前の控え
       if((o.ver||1)<3){try{if(!localStorage.getItem(KEY+'_pre_v12'))localStorage.setItem(KEY+'_pre_v12',j)}catch(_){}}   // v12(色の変換)前の控え
+      try{if(!localStorage.getItem(KEY+'_pre_v23'))localStorage.setItem(KEY+'_pre_v23',j)}catch(_){}   // v23(色を5色に整理)前の控え
       const r=fromObj(o);
       // 安全化でデータが書き換わったときだけ、書き換え前の控えを一度だけ残す(万一の復旧用)
       if(SAN_FIXED){try{if(!localStorage.getItem(KEY+'_pre_sanitize'))localStorage.setItem(KEY+'_pre_sanitize',j)}catch(_){}}
@@ -1178,7 +1165,7 @@ function applyRange(fromD,toD,onlyId){
     for(let d=startOfDay(fromD);d<=toD;d=addDays(d,1)){
       if(!t.days.includes(d.getDay())||!inPeriod(t,d))continue;
       const key=t.id+'|'+iso(d);if(have.has(key)||sk.has(key))continue;
-      S.events.push({id:uid(),title:t.title,cat:t.cat,date:iso(d),start:t.start,end:t.end,tid:t.id});have.add(key);n++;
+      S.events.push({id:uid(),title:t.title,cat:'orange',date:iso(d),start:t.start,end:t.end,tid:t.id});have.add(key);n++;
     }
   }
   return n;
@@ -1226,10 +1213,10 @@ function renderTodo(){
     if(over){const dl=Math.ceil((i.dueTs+S.todoKeep*7*864e5-Date.now())/864e5);if(dl<=3)purge=` ・ <span class="purge">あと${Math.max(dl,1)}日で自動削除</span>`}
     const lv=t.done?4:i.lv;
     const pr=Math.min(t.prog||0,t.dur||0),pct=t.dur?Math.round(pr/t.dur*100):0,pl=plannedMin(t);
-    h+=`<div class="tdr lv${lv} ${t.done?'done':''}${op?' open':''}" data-id="${t.id}">`+
+    h+=`<div class="tdr c-brown ${t.done?'done':''}${op?' open':''}" data-id="${t.id}">`+
       `<button class="ck" data-a="done" aria-label="完了">${t.done?'✓':''}</button>`+
       `<div class="tb"><div class="tt">${esc(t.title)}</div>${t.dur&&pr?`<div class="tpg"><i style="width:${pct}%"></i></div>`:''}<div class="tm">`+
-      (t.done?'':`<span class="pb lv${lv}">${over?'期限切れ':LVN[lv]}</span>`)+
+      (t.done?'':`<span class="pb">${over?'期限切れ':LVN[lv]}</span>`)+
       `${dueTxt}${t.dur?` ・ ${pr?pm(pr)+' / ':''}${fmtMin(t.dur)}`:''}${rem?' ・ '+rem:''}${by}${purge}${hasMemo&&!op?' ・ メモ':''}</div>
       <div class="tmore">${hasMemo?`<div class="tmemo">${esc(t.memo)}</div>`:''}${t.dur?`<div class="tprog">進捗 ${pm(pr)} / ${fmtMin(t.dur)}（${pct}%）${pl?` ・ 予定済 ${pm(pl)}`:''}</div>`:'<div class="tnote">所要時間を設定すると、進捗と「予定に入れる」が使えます</div>'}<div class="tact">${t.dur&&!t.done?'<button class="btn sm" data-a="plan">予定に入れる</button>':''}<button class="btn sm" data-a="edit">編集</button><button class="btn sm warn" data-a="del">削除</button></div></div></div>`+
       `<span class="tchv" aria-hidden="true">${op?'▴':'▾'}</span></div>`;
@@ -1374,7 +1361,7 @@ $('#plBar').addEventListener('click',e=>{
   if(op==='x'){PL=null;renderPl();renderDay();return}
   if(op==='st'){openClock({label:'開始時刻',v:PL.start,cb:m=>{if(m==null)return;m=Math.min(m,1440-PL.len);PL.start=m;renderPl();renderDay()}});return}
   if(op==='ok'){
-    snap();const ev={id:uid(),title:PL.title,cat:'orange',date:PL.date,start:PL.start,end:PL.start+PL.len,todo:PL.tid};
+    snap();const ev={id:uid(),title:PL.title,cat:'brown',date:PL.date,start:PL.start,end:PL.start+PL.len,todo:PL.tid};
     S.events.push(ev);const d=PL.date;PL=null;renderPl();commit();toast(`✓ ${md(d)} ${fmtT(ev.start)}–${fmtT(ev.end)}`);return;
   }
   PL.len=Math.max(5,durStep(PL.len,op,Math.min(PL.rem,1440-PL.start)));PL.lenSet=true;renderPl();renderDay();
@@ -1385,8 +1372,8 @@ $('#plBar').addEventListener('click',e=>{
 function rememberedColor(title){
   const t=String(title||'').trim();if(!t)return null;
   const rev=a=>a.slice().reverse();
-  const hit=rev(S.events).find(e=>e.title===t)||rev(S.spans).find(x=>x.title===t)||rev(S.templates).find(x=>x.title===t);
-  return hit?normCat(hit.cat):null;
+  const hit=rev(S.events.filter(e=>!e.tid&&!e.todo)).find(e=>e.title===t)||rev(S.spans).find(x=>x.title===t);
+  return hit?userCat(hit.cat):null;
 }
 const defLen=()=>60;
 function wdParse(t){
@@ -1452,7 +1439,7 @@ function mkV(mode,o={}){
     const date=o.date||sel,s=o.start??autoSlot(60,date,false).start;
     return{title:o.title||'',date,start:s,end:o.end??Math.min(s+60,1440),cat:o.cat||'gray',pv:!!o.pv,span:!!o.span,to:o.to||''};
   }
-  if(mode==='tpl')return{title:o.title||'',days:o.days||[],start:o.start??540,end:o.end??630,cat:o.cat||'navy',from:o.from||'',to:o.to||''};
+  if(mode==='tpl')return{title:o.title||'',days:o.days||[],start:o.start??540,end:o.end??630,cat:'orange',from:o.from||'',to:o.to||''};
   return{title:o.title||'',due:o.due||'',dueT:o.dueT||'',dur:o.dur||0,prog:o.prog||0,memo:o.memo||''};
 }
 function openSheet(o={}){
@@ -1497,8 +1484,8 @@ $('#dupBody').addEventListener('click',e=>{
   if(b.dataset.cn){DUP.calM+=+b.dataset.cn;if(DUP.calM<0){DUP.calM=11;DUP.calY--}if(DUP.calM>11){DUP.calM=0;DUP.calY++}renderDup();return}
   const k=b.dataset.cd;if(!k)return;
   snap();const o=DUP.src;
-  if(DUP.span){const len=Math.round((parseISO(o.to)-parseISO(o.from))/864e5);const n={id:uid(),title:o.title,cat:o.cat,from:k,to:iso(addDays(parseISO(k),len))};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.spans.push(n)}
-  else{const n={id:uid(),title:o.title,cat:o.cat,date:k,start:o.start,end:o.end};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.events.push(n)}
+  if(DUP.span){const len=Math.round((parseISO(o.to)-parseISO(o.from))/864e5);const n={id:uid(),title:o.title,cat:userCat(o.cat),from:k,to:iso(addDays(parseISO(k),len))};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.spans.push(n)}
+  else{const n={id:uid(),title:o.title,cat:userCat(o.cat),date:k,start:o.start,end:o.end};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.events.push(n)}
   closeDup();closeSheet();commit();setSel(k);toast('✓ '+md(k)+' にコピーしました');
 });
 $('#dupBtn').onclick=()=>openDup();$('#dupX').onclick=closeDup;
@@ -1524,7 +1511,11 @@ function setMode(mode){
 }
 $('#mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SH.locked=true;if(b.dataset.m!==SH.mode)setMode(b.dataset.m);$('#smart').focus()});
 
-const catChips=()=>`<div class="lbl">色</div><div class="ccs">${Object.entries(CATS).map(([k,c])=>`<button type="button" class="ctab c-${k}" data-cat="${k}" aria-label="${c.n}" title="${c.n}"></button>`).join('')}</div>`;
+const catChips=()=>{
+  const ed=SH&&SH.edit&&SH.edit.type==='event'?S.events.find(x=>x.id===SH.edit.id):null;
+  if(ed&&(ed.tid||ed.todo))return `<div class="lbl">色</div><div class="hint">${ed.tid?'定型から作った予定は橙':'ToDoから作った予定は茶'}で固定です。</div>`;
+  return `<div class="lbl">色</div><div class="ccs">${USER_CATS.map(k=>`<button type="button" class="ctab c-${k}" data-cat="${k}" aria-label="${CATS[k].n}" title="${CATS[k].n}"></button>`).join('')}</div>`;
+};
 const MEMO_F=`<div class="lbl lblr">メモ<button type="button" class="mic sm mmic" aria-label="メモを音声入力">音声</button></div><textarea class="in memo" id="f-memo" rows="3" maxlength="600" autocomplete="off"></textarea>`;
 function buildFields(){
   const m=SH.mode;let h='';
@@ -1535,7 +1526,7 @@ function buildFields(){
       `<div class="hint">メモは共有されません（自分の端末だけに保存されます）。</div>`+MEMO_F;
   }else if(m==='tpl'){
     h=`<div class="dows">${WD.map((w,i)=>`<button type="button" class="chip" data-dow="${i}">${w}</button>`).join('')}</div>`+
-      times+catChips()+
+      times+
       `<div class="lbl">期間</div>`+
       `<div class="chips"><button type="button" class="chip" data-calt="from">開始</button><button type="button" class="chip" data-calt="to">終了</button><button type="button" class="chip" data-term="0">✕</button></div>`+
       `<div class="hint" id="calInfo"></div><div id="cal"></div>`;
@@ -1677,30 +1668,30 @@ function saveSheet(applyTpl){
       const id=ed?ed.id:uid();
       if(ed&&ed.type==='event'){const o=S.events.find(x=>x.id===id);if(o&&o.tid)S.skips.push(o.tid+'|'+o.date);S.events=S.events.filter(x=>x.id!==id)}
       S.spans=S.spans.filter(x=>x.id!==id);
-      const sp={id,title,cat:v.cat,from:v.date,to:v.to};if(v.pv)sp.pv=true;if(mm)sp.memo=mm;S.spans.push(sp);
+      const sp={id,title,cat:userCat(v.cat),from:v.date,to:v.to};if(v.pv)sp.pv=true;if(mm)sp.memo=mm;S.spans.push(sp);
       const d0=v.date;closeSheet();commit();setSel(d0);toast('✓ '+md(v.date)+' 〜 '+md(v.to));return;
     }
     if(v.end<=v.start)v.end=Math.min(v.start+60,1440);
     if(ed&&ed.type==='span'){                                // 帯を1日の予定に変更
       S.spans=S.spans.filter(x=>x.id!==ed.id);
-      const ne={id:ed.id,title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(mm)ne.memo=mm;S.events.push(ne);
+      const ne={id:ed.id,title,cat:userCat(v.cat),date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(mm)ne.memo=mm;S.events.push(ne);
       const d1=v.date;closeSheet();commit();setSel(d1);toast('✓ '+md(d1)+' '+fmtT(v.start)+'–'+fmtT(v.end));return;
     }
-    if(SH.edit){const e=S.events.find(x=>x.id===SH.edit.id);if(e){Object.assign(e,{title,cat:v.cat,date:v.date,start:v.start,end:v.end});delete e.nt;if(v.pv)e.pv=true;else delete e.pv;if(mm)e.memo=mm;else delete e.memo}}
-    else{const ne={id:uid(),title,cat:v.cat,date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(mm)ne.memo=mm;S.events.push(ne)}
+    if(SH.edit){const e=S.events.find(x=>x.id===SH.edit.id);if(e){Object.assign(e,{title,cat:v.cat,date:v.date,start:v.start,end:v.end});e.cat=evCat(e);delete e.nt;if(v.pv)e.pv=true;else delete e.pv;if(mm)e.memo=mm;else delete e.memo}}
+    else{const ne={id:uid(),title,cat:userCat(v.cat),date:v.date,start:v.start,end:v.end};if(v.pv)ne.pv=true;if(mm)ne.memo=mm;S.events.push(ne)}
     const d=v.date;closeSheet();commit();setSel(d);
     toast('✓ '+md(d)+' '+fmtT(v.start)+'–'+fmtT(v.end));
   }else if(m==='tpl'){
     if(!v.days.length){toast('曜日を選んでください',false);return}
     if(v.end<=v.start)v.end=Math.min(v.start+90,1440);
     snap();let id;
-    const data={title,cat:v.cat,days:[...v.days],start:v.start,end:v.end,from:v.from||'',to:v.to||''};
+    const data={title,cat:'orange',days:[...v.days],start:v.start,end:v.end,from:v.from||'',to:v.to||''};
     if(SH.edit){
       id=SH.edit.id;const t=S.templates.find(x=>x.id===id),tk=todayK();
       const old=S.events.filter(e=>e.tid===id&&e.date>=tk);
       S.events=S.events.filter(e=>!(e.tid===id&&e.date>=tk));
       Object.assign(t,data);
-      old.forEach(e=>{const d=parseISO(e.date);if(t.days.includes(d.getDay())&&inPeriod(t,d))S.events.push(Object.assign({id:uid(),title:t.title,cat:t.cat,date:e.date,start:t.start,end:t.end,tid:id},e.memo?{memo:e.memo}:{}))});
+      old.forEach(e=>{const d=parseISO(e.date);if(t.days.includes(d.getDay())&&inPeriod(t,d))S.events.push(Object.assign({id:uid(),title:t.title,cat:'orange',date:e.date,start:t.start,end:t.end,tid:id},e.memo?{memo:e.memo}:{}))});
       closeSheet();commit();toast('✓ 更新');renderMgrIfOpen();return;
     }
     id=uid();S.templates.push(Object.assign({id},data));
@@ -2906,7 +2897,7 @@ function freeSlots(cfg,ids){
   return out;
 }
 function slotToSheet(sl,len){
-  openSheet({mode:'event',date:sl.date,start:sl.start,end:Math.min(sl.end,sl.start+Math.max(len,60)),cat:'wisteria'});
+  openSheet({mode:'event',date:sl.date,start:sl.start,end:Math.min(sl.end,sl.start+Math.max(len,60)),cat:'blue'});
 }
 function renderFreeBox(){
   const m=curMember(),box=$('#freeBox');
