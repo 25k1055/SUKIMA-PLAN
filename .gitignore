@@ -1,0 +1,16 @@
+# 秘密情報（公開リポジトリなので、絶対に載せない）
+.env
+.env.*
+*.pem
+*.key
+push-server/.dev.vars
+push-server/.env*
+.wrangler/
+
+# バックアップ・個人データ
+*backup*.json
+*.ics
+
+# その他
+node_modules/
+.DS_Store

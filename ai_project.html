@@ -23,6 +23,10 @@ function applyTheme(){
   var c=document.querySelector('meta[name=color-scheme]');if(c)c.setAttribute('content',t==='night'?'dark':'light');
 }
 applyTheme();
+/* ロックを設定している場合、パスコードを求める時間を過ぎていたら、読み込みの最初から中身を隠す（本体のロック画面が出るまでの間、中身が見えないように） */
+(function(){try{var c=JSON.parse(localStorage.getItem('uniplan_lock')||'null');if(!c)return;
+  var o=JSON.parse(localStorage.getItem('uniplan_lko')||'{}')||{},g=(o.gr===0||o.gr===60000||o.gr===300000)?o.gr:60000,la=+localStorage.getItem('uniplan_la')||0;
+  if(g===0||Date.now()-la>g)document.documentElement.classList.add('lkcv')}catch(e){}})();
 </script>
 <style>
 :root{--bg:#000000;--bw:#deb887;--sea:#b85c22;--seat:#d0763a;--ind:#191970;--gold:#ffd700;--tx:#fffafa;--mut:rgba(var(--txc),.62);--line:rgba(var(--txc),.16)}
@@ -577,21 +581,15 @@ html[data-theme=am] .btn.pri,html[data-theme=pm] .btn.pri{color:var(--gold)}
 .addb{flex:none;width:30px;height:30px;border:none;background:none;color:var(--bw);font-size:24px;line-height:1;padding:0 0 3px;opacity:.9}
 body.vm .addb{display:none}
 .ev .mi,.db .mi{text-decoration:none;font-size:10px;opacity:.85}
-.ev.open{box-shadow:inset 0 0 0 2px var(--tx);padding-bottom:6px}
-.ev.open b{white-space:normal;overflow:visible}
 .db.open{box-shadow:inset 0 0 0 2px var(--tx);z-index:2}
 .db.thin{overflow:visible}
 .db.thin small{overflow:hidden;text-overflow:ellipsis}
 .db.thin::before{content:"";position:absolute;left:-8px;right:-8px;top:-4px;bottom:-4px}
 .evx{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(var(--txc),.4);cursor:default;user-select:text;-webkit-user-select:text;color:var(--tx)}
-.ev.open{padding-right:5px}
-.ev.open .evx{background:var(--bg);margin:6px -5px -6px;padding:6px 5px;border-top:1px solid var(--rule)}
 .evxm{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .evx textarea.evxt{user-select:text;-webkit-user-select:text;font-size:13px;line-height:1.45;padding:6px;min-height:64px;width:100%;box-sizing:border-box}
 .evxb{display:flex;gap:4px;align-items:stretch;margin-top:6px}
 .evxb .btn.sm{margin:0;padding:6px 8px;font-size:12px;flex:1 1 0;min-width:0}
-.ev .evxb .btn.sm{padding:6px 0;font-size:11px;letter-spacing:0;white-space:nowrap}
-.ev .evxm .mic.sm{padding:0 10px}
 #dayX{flex:none;display:none;max-height:58%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-top:1px solid var(--rule);padding:6px 10px 8px}
 #dayX .evx{margin:0;padding:0;border:none}
 .evxh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -656,9 +654,23 @@ body.dyopen #dy{transform:none}
 /* v18 ToDo連動の予定(振り返り) */
 .rvi.lk{cursor:default}
 .rvi .lkb{flex:none;font-size:10px;padding:1px 6px;border:1px solid var(--rule);border-radius:3px;color:var(--mut)}
+/* v20 ロックのカバー（画面を閉じた瞬間・起動直後に中身を隠す） */
+#lkCv{display:none;position:fixed;inset:0;z-index:500;background:var(--bg);color:var(--tx);align-items:center;justify-content:center;font-size:18px;letter-spacing:.08em}
+html.lkcv #lkCv{display:flex}
+/* v20 アプリ専用の確認画面（標準のconfirmの代わり。ロック画面より前面） */
+#cf{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:20px}
+#cf.hide{display:none}
+#cf .cfb{width:100%;max-width:340px;background:var(--bg);color:var(--tx);border:3px double var(--rule);border-radius:4px;padding:20px 16px 14px;text-align:center}
+#cf .cfm{font-size:15px;line-height:1.6;font-weight:700;color:var(--tx);white-space:pre-line;word-break:break-word}
+#cf .cfs{margin-top:8px;font-size:12px;line-height:1.6;color:var(--mut);white-space:pre-line;word-break:break-word}
+#cf .cfa{display:flex;gap:10px;margin-top:18px}
+#cf .cfa .btn{flex:1;min-width:0;padding:10px 6px;font-size:14px;white-space:normal}
+#cf .cfa .btn.warn{border-color:var(--sea);color:var(--seat);font-weight:700;box-shadow:inset 0 0 0 1px var(--sea)}
+#cf .cfa .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
+<div id="lkCv" aria-hidden="true"><b>Agenda &amp; Acta</b></div>
 
 <div id="vbar" class="vbar hide"></div>
 
@@ -820,6 +832,7 @@ body.dyopen #dy{transform:none}
 </div></div>
 <input type="file" id="ppFile" accept=".txt,.json,.sukima,text/plain,application/json" hidden>
 <div id="toast"></div>
+<div id="cf" class="hide" role="alertdialog" aria-modal="true" aria-labelledby="cfM"><div class="cfb"><div class="cfm" id="cfM"></div><div class="cfs" id="cfS"></div><div class="cfa"><button type="button" class="btn" id="cfNo">やめる</button><button type="button" class="btn warn" id="cfYes">削除する</button></div></div></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
 
 <!-- ロック画面 -->
@@ -955,6 +968,29 @@ function toast(msg,undo=true){
   t.innerHTML=`<span>${esc(msg)}</span>`+(undo&&undoSnap?'<button id="undoBtn">取消</button>':'');
   t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),5500);
 }
+/* ================= アプリ専用の確認画面 =================
+   askC({msg,sub,ok,no,danger}) → 「ok」なら true、「no」・外側タップ・Escなら false */
+let CF=null;
+function askC(o){
+  if(CF)cfDone(false);
+  $('#cfM').textContent=o.msg||'';
+  const sb=$('#cfS');sb.textContent=o.sub||'';sb.style.display=o.sub?'block':'none';
+  $('#cfNo').textContent=o.no||'やめる';
+  const y=$('#cfYes');y.textContent=o.ok||'削除する';y.className='btn '+(o.danger===false?'pri':'warn');
+  $('#cf').classList.remove('hide');
+  return new Promise(r=>{CF={r};setTimeout(()=>{if(CF)$('#cfNo').focus()},0)});
+}
+function cfDone(v){
+  if(!CF)return;const c=CF;CF=null;$('#cf').classList.add('hide');c.r(v);
+}
+$('#cfYes').onclick=()=>cfDone(true);
+$('#cfNo').onclick=()=>cfDone(false);
+$('#cf').addEventListener('click',e=>{if(e.target.id==='cf')cfDone(false)});
+document.addEventListener('keydown',e=>{
+  if(!CF)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cfDone(false)}
+  else if(e.key==='Tab'){e.preventDefault();const a=document.activeElement;($('#cfNo')===a?$('#cfYes'):$('#cfNo')).focus()}
+},true);
 $('#toast').addEventListener('click',e=>{
   if(e.target.id==='undoBtn'&&undoSnap){S=fromObj(JSON.parse(undoSnap));undoSnap=null;commit();$('#toast').classList.remove('show')}
 });
@@ -1038,14 +1074,15 @@ function evAction(box,b){
   if(act==='edit'){blurMemo();openEdit('event',id);return}
   if(act==='dup'){blurMemo();openDup({type:'event',id});return}
   if(act==='del'){
-    if(!confirm('この予定を削除しますか？'))return;
-    blurMemo();snap();if(e.tid)S.skips.push(e.tid+'|'+e.date);
-    S.events=S.events.filter(x=>x.id!==id);EXP=null;commit();toast('予定を削除しました');
+    askC({msg:'この予定を削除しますか？',sub:`「${e.title}」\n${md(e.date)} ${fmtT(e.start)}–${fmtT(e.end)}`,ok:'削除する'}).then(y=>{
+      const x=S.events.find(z=>z.id===id);if(!y||!x)return;
+      blurMemo();snap();if(x.tid)S.skips.push(x.tid+'|'+x.date);
+      S.events=S.events.filter(z=>z.id!==id);EXP=null;commit();toast('予定を削除しました');
+    });
   }
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('evxt')){const b=t.closest('.evx');if(b)saveMemo(b.dataset.id,t.value)}});
 function renderWeek(){
-  if(memoFocused()&&$('#week .evxt'))return;
   const ws=weekStart(parseISO(sel)),we=addDays(ws,6),tk=todayK();
   $('#weekLabel').textContent=`${ws.getMonth()+1}/${ws.getDate()}(日) – ${we.getMonth()+1}/${we.getDate()}(土)`;
   let h='';const SPL=spansNow(),LN=spanLaneMap(SPL);
@@ -1055,18 +1092,17 @@ function renderWeek(){
     const ev=curEvents().filter(e=>e.date===k).sort((a,b)=>a.start-b.start||a.end-b.end);
     h+=`<div class="wcol ${i===0?'sun':i===6?'sat':''} ${k===tk?'tdy':''} ${k===sel?'sel':''}" data-d="${k}">`+
       `<div class="wh" data-d="${k}">${WD[i]}<span class="n">${d.getDate()}</span></div>`+sb+
-      (ev.length?ev.map(e=>{const op=viewAs==='me'&&e.id===EXP;return `<div class="ev c-${e.cat}${okCls(e)}${op?' open':''}" data-id="${e.id}"><i>${fmtT(e.start)}–${fmtT(e.end)}</i><b>${esc(e.title)}${memoMark(e)}</b>${okBadge(e)}${op?evXHTML(e):''}</div>`}).join(''):'')+
+      (ev.length?ev.map(e=>`<div class="ev c-${e.cat}${okCls(e)}" data-id="${e.id}"><i>${fmtT(e.start)}–${fmtT(e.end)}</i><b>${esc(e.title)}${memoMark(e)}</b>${okBadge(e)}</div>`).join(''):'')+
       `</div>`;
   }
   $('#week').innerHTML=h;
 }
 $('#week').addEventListener('click',e=>{
   if(recentDrag())return;
-  const xb=e.target.closest('.evx');if(xb){const b=e.target.closest('[data-xa]');if(b)evAction(xb,b);return}
   const col=e.target.closest('.wcol');if(!col)return;
   const k=col.dataset.d,ev=e.target.closest('.ev'),spe=e.target.closest('.spb[data-sp]');
   if(spe&&k===sel){openEdit('span',spe.dataset.sp);return}
-  if(ev){if(viewAs==='me'){toggleExp(ev.dataset.id,k);return}if(k===sel)return}   // 予定をタップすると、枠が広がる（メモ・編集・削除・複製）
+  if(ev&&k===sel){if(viewAs==='me')openEdit('event',ev.dataset.id);return}   // 週では、選択中の日の予定をタップすると編集画面（メモ欄は「日」だけ）
   setSel(k);                                                 // 列のどこをタップしても日を選択
 });
 $('#wPrev').onclick=()=>setSel(iso(addDays(parseISO(sel),-7)),{scroll:false});
@@ -1701,11 +1737,13 @@ function saveSheet(applyTpl){
     closeSheet();commit();toast('✓');
   }
 }
-function deleteTemplate(id){
-  if(!confirm('この定型を削除しますか？'))return;
+async function deleteTemplate(id){
+  const t0=S.templates.find(t=>t.id===id);
+  if(!await askC({msg:'この定型を削除しますか？',sub:t0?`「${t0.title}」`:'',ok:'削除する'}))return;
   const tk=todayK(),has=S.events.some(e=>e.tid===id&&e.date>=tk);
-  snap();let rm=false;
-  if(has)rm=confirm('今日以降に反映済みの予定も削除しますか？\nOK＝削除 ／ キャンセル＝残す');
+  let rm=false;
+  if(has)rm=await askC({msg:'今日以降に反映済みの予定も削除しますか？',sub:'「残す」を選ぶと、定型だけを削除します。反映済みの予定は残ります。',no:'残す',ok:'削除する'});
+  snap();
   S.templates=S.templates.filter(t=>t.id!==id);
   if(rm)S.events=S.events.filter(e=>!(e.tid===id&&e.date>=tk));
   commit();toast('定型を削除しました');renderMgrIfOpen();
@@ -1748,7 +1786,7 @@ $('#mgr').addEventListener('click',e=>{
   else if(b.id==='ics'){sendFile('agenda-and-acta.ics',buildICS(),'text/calendar')}
   else if(b.id==='impB')$('#imp').click();
   else if(b.id==='rst'){
-    if(confirm('予定・定型・ToDoをすべて削除します。よろしいですか？')){snap();S=defaults();commit();renderMgr();toast('初期化しました')}
+    askC({msg:'予定・定型・ToDoをすべて削除します。よろしいですか？',sub:'アプリの更新時に自動で作られた古い控えも、この端末から消えます。',ok:'初期化する'}).then(y=>{if(y){snap();S=defaults();try{['_pre_v2','_pre_v12','_pre_sanitize'].forEach(x=>localStorage.removeItem(KEY+x))}catch(_){}commit();renderMgr();toast('初期化しました')}});
   }
 });
 $('#mgr').addEventListener('change',e=>{
@@ -1759,7 +1797,7 @@ $('#imp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   if(f.size>20e6){toast('ファイルが大きすぎます',false);e.target.value='';return}
   const rd=new FileReader();
-  rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!isObj(o)||!Array.isArray(o.events))throw 0;snap();S=fromObj(o);purgeTodos();commit();renderMgrIfOpen();toast('バックアップを読み込みました')}
+  rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!isObj(o)||!Array.isArray(o.events))throw 0;snap();S=fromObj(o);S.notif={...NOTIF0};purgeTodos();commit();renderMgrIfOpen();toast('バックアップを読み込みました（通知の設定は初期状態に戻しました）')}
     catch(_){toast('読み込めないファイルです',false)}};
   rd.readAsText(f);e.target.value='';
 });
@@ -1797,12 +1835,19 @@ document.addEventListener('keydown',e=>{
 function renderAll(){renderMonth();renderWeek();renderDay();renderTodo();renderFreeBox();renderHabits();renderRecord();if(document.body.classList.contains('dyopen'))dyRender()}
 let lastR=Date.now();
 /* ================= パスコードロック（3桁・端末内のみ） ================= */
-const APP_NAME='Agenda & Acta',LOCK_KEY='uniplan_lock',LA_KEY='uniplan_la',LOCK_GRACE=5*60000,LOCK_MAX=5,LOCK_WAIT=30*60000;
+const APP_NAME='Agenda & Acta',LOCK_KEY='uniplan_lock',LA_KEY='uniplan_la',LKO_KEY='uniplan_lko',LK_GR=[0,60000,300000],LOCK_MAX=5,LOCK_WAIT=30*60000;
 const lkGet=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'null')}catch(_){return null}};
 const lkPut=c=>{try{c?localStorage.setItem(LOCK_KEY,JSON.stringify(c)):localStorage.removeItem(LOCK_KEY)}catch(_){}};
 const lkSeen=()=>{try{localStorage.setItem(LA_KEY,String(Date.now()))}catch(_){}};
 const lkLast=()=>{try{return +localStorage.getItem(LA_KEY)||0}catch(_){return 0}};
 async function lkHash(salt,code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+code));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* ロックの設定: gr=もう一度パスコードを求めるまでの時間(0=すぐ/1分/5分。初期は1分)、tt=ロック画面に予定名を出す(初期はオフ) */
+const lkOptGet=()=>{try{const o=JSON.parse(localStorage.getItem(LKO_KEY)||'{}');return isObj(o)?o:{}}catch(_){return{}}};
+const lkOptPut=p=>{try{localStorage.setItem(LKO_KEY,JSON.stringify(Object.assign(lkOptGet(),p)))}catch(_){}};
+const lkGrace=()=>{const g=lkOptGet().gr;return LK_GR.includes(g)?g:60000};
+const lkTitles=()=>lkOptGet().tt===true;
+const lkCoverOn=()=>{if(lkGet()&&!LK)document.documentElement.classList.add('lkcv')};
+const lkCoverOff=()=>document.documentElement.classList.remove('lkcv');
 let LK=null,lkTimer=0;
 const lkNow=()=>{const c=lkGet();return Math.max(Date.now(),(c&&c.seen)||0)};          // 時計を戻されても待ち時間が短くならない
 const lkWait=()=>{const c=lkGet();return c&&c.until>lkNow()?c.until-lkNow():0};
@@ -1813,6 +1858,7 @@ function lkInfo(){
   const ev=all.filter(e=>e.end>nm).map(e=>({t:fmtT(e.start),title:e.pv?'予定あり':e.title}));   // 終わった予定は出さない
   const items=sp.concat(ev);
   if(!items.length)return `<div class="lkn">${all.length?'今日の予定は終了':'今日の予定なし'}</div>`;
+  if(!lkTitles())return `<div class="lkn">今日の予定 ${items.length}件</div>`;   // 初期は件数だけ（予定名は出さない）
   const show=items.slice(0,4),more=items.length-show.length;
   return show.map(x=>`<div class="lkr"><small>${x.t}</small><b>${esc(x.title)}</b></div>`).join('')+(more>0?`<div class="lkm2">他${more}件</div>`:'');
 }
@@ -1831,7 +1877,7 @@ function lkRender(msg){
   $('#lkC').hidden=m==='unlock';
   clearInterval(lkTimer);if(w)lkTimer=setInterval(()=>{if(!lkWait()){clearInterval(lkTimer);lkRender()}else lkRender()},5000);
 }
-function lkStart(mode){LK={mode,buf:'',first:''};lkRender()}
+function lkStart(mode){cfDone(false);LK={mode,buf:'',first:''};lkRender()}
 function lkClose(){LK=null;clearInterval(lkTimer);$('#lock').style.display='none'}
 async function lkSubmit(){
   const code=LK.buf,m=LK.mode;LK.buf='';
@@ -1865,21 +1911,26 @@ $('#lkP').addEventListener('click',async e=>{
 });
 $('#lkC').onclick=lkClose;
 $('#lkB').onclick=()=>{downloadText('agenda-and-acta_backup.json',backupJSON(),'application/json');S.lastBackup=Date.now();save();toast('バックアップを保存しました',false)};
-$('#lkF').onclick=()=>{
-  if(!confirm('パスコードを忘れた場合は、このアプリのデータをすべて消して最初の状態に戻します。\nバックアップファイルがあれば、あとで「読込」で戻せます。\n\n消しますか？'))return;
-  if(!confirm('本当に消しますか？バックアップがない場合は元に戻せません。'))return;
+$('#lkF').onclick=async()=>{
+  if(!await askC({msg:'パスコードを忘れた場合は、このアプリのデータをすべて消して最初の状態に戻します。',sub:'バックアップファイルがあれば、あとで「読込」で戻せます。',ok:'消す'}))return;
+  if(!await askC({msg:'本当に消しますか？',sub:'バックアップがない場合は元に戻せません。',ok:'完全に消す'}))return;
   try{Object.keys(localStorage).filter(k=>/^(uniplan|sukima)/i.test(k)).forEach(k=>localStorage.removeItem(k))}catch(_){}
   location.reload();
 };
 function lockNow(){if(lkGet()&&!LK)lkStart('unlock')}
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(lkGet()&&!LK)lkSeen()}
-  else if(lkGet()&&!LK&&Date.now()-lkLast()>LOCK_GRACE)lockNow();
-});
-window.addEventListener('pagehide',()=>{if(lkGet()&&!LK)lkSeen()});
+/* 画面を閉じた瞬間にカバーをかけ、戻ったときに（時間がたっていれば）ロック画面に切り替えてからカバーを外す */
+function lkLeave(){if(lkGet()&&!LK){lkSeen();lkCoverOn()}}
+function lkReturn(){
+  if(lkGet()&&!LK&&(lkGrace()===0||Date.now()-lkLast()>lkGrace()))lockNow();
+  lkCoverOff();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lkLeave();else lkReturn()});
+window.addEventListener('pagehide',lkLeave);
+window.addEventListener('pageshow',e=>{if(e.persisted)lkReturn()});
 (function lockBoot(){
-  const c=lkGet();if(!c){$('#lock').style.display='none';return}
-  if(Date.now()-lkLast()>LOCK_GRACE)lkStart('unlock');else{$('#lock').style.display='none';lkSeen()}
+  const c=lkGet();if(!c){$('#lock').style.display='none';lkCoverOff();return}
+  if(lkGrace()===0||Date.now()-lkLast()>lkGrace())lkStart('unlock');else{$('#lock').style.display='none';lkSeen()}
+  lkCoverOff();
 })();
 function tick(){
   updateNow();if(!LK&&lkGet())lkSeen();
@@ -2222,14 +2273,14 @@ const dyDur=m=>m<60?m+'分':(m%60===0?(m/60)+'h':(m/60).toFixed(1)+'h');
 const dyHM=m=>m>=1440?'23:59':fmtT(m);
 const dyParse=(v,isEnd,ge)=>{if(!/^\d\d:\d\d$/.test(v||''))return null;const m=+v.slice(0,2)*60+ +v.slice(3);return(isEnd&&v==='23:59'&&ge===1440)?1440:m};
 function dyUnion(list){let t=0,c=-1,st=0;list.sort((a,b)=>a[0]-b[0]).forEach(([s,e])=>{if(s>c){if(c>=0)t+=c-st;st=s;c=e}else if(e>c)c=e});if(c>=0)t+=c-st;return t}
-/* 1時間の高さ: 最初は24時間が画面に収まる高さ。文字が入る記録・予定はその時間帯の行を広げる(はみ出た分はスクロール) */
+/* 1時間の高さ: 「24時間が画面に収まる高さ」の2倍が基本。文字が入る記録・予定はその時間帯の行をさらに広げる。全体は上下スクロールで見る */
 function dyY(hh){
   const cum=[0];hh.forEach(h=>cum.push(cum[cum.length-1]+h));
   return{cum,y:m=>m>=1440?cum[24]:cum[Math.floor(m/60)]+(m%60)/60*hh[Math.floor(m/60)],
     m:py=>{if(py<=0)return 0;for(let i=0;i<24;i++)if(py<cum[i+1])return i*60+(py-cum[i])/hh[i]*60;return 1439}};
 }
 function dyLayout(items){
-  const avail=Math.max(0,($('#dyList').clientHeight||480)-16),base=Math.max(20,Math.floor(avail/24)),hh=Array(24).fill(base);
+  const avail=Math.max(0,($('#dyList').clientHeight||480)-16),base=2*Math.max(20,Math.floor(avail/24)),hh=Array(24).fill(base);
   for(let pass=0;pass<3;pass++)items.forEach(it=>{
     if(!it.need)return;
     const Y=dyY(hh),cur=Y.y(it.e)-Y.y(it.s);
@@ -2313,8 +2364,14 @@ function openDiary(){
   DY.date=todayK();DY.ed=null;$('#dySheet').classList.add('hide');
   document.body.classList.add('dyopen');$('#dy').setAttribute('aria-hidden','false');
   $('#dyGrid').style.marginBottom='';dyRender();
-  const list=$('#dyList'),tot=DY.Y.cum[24];
-  list.scrollTop=tot>list.clientHeight-16?Math.max(0,DY.Y.y(nowMin())-list.clientHeight*.4):0;
+  dyScrollInit();
+}
+/* 開いたときのスクロール位置: 今日→今の時刻あたり／過去の日→最初の予定か記録の1時間前／何もない日→7:00 */
+function dyScrollInit(){
+  const list=$('#dyList'),Y=DY.Y,k=DY.date;
+  if(k===todayK()){list.scrollTop=Math.max(0,Y.y(nowMin())-list.clientHeight*.4);return}
+  const st=[...dyDone(k).map(e=>e.start),...dyEnts(k).map(x=>x.start)];
+  list.scrollTop=Math.max(0,Y.y(st.length?Math.max(0,Math.min(...st)-60):420));
 }
 function closeDiary(){
   if(REC){try{REC.stop()}catch(_){}}
@@ -2322,7 +2379,7 @@ function closeDiary(){
   DY.ed=null;$('#dySheet').classList.add('hide');
   document.body.classList.remove('dyopen');$('#dy').setAttribute('aria-hidden','true');
 }
-function dyGo(k){if(k>todayK())return;DY.date=k;DY.ed=null;$('#dySheet').classList.add('hide');$('#dyGrid').style.marginBottom='';dyRender();$('#dyList').scrollTop=0}
+function dyGo(k){if(k>todayK())return;DY.date=k;DY.ed=null;$('#dySheet').classList.add('hide');$('#dyGrid').style.marginBottom='';dyRender();dyScrollInit()}
 $('#dyBg').onclick=closeDiary;$('#dyX').onclick=closeDiary;
 $('#dyPrev').onclick=()=>dyGo(iso(addDays(parseISO(DY.date),-1)));
 $('#dyNext').onclick=()=>dyGo(iso(addDays(parseISO(DY.date),1)));
@@ -2550,8 +2607,10 @@ $('#hbActs').addEventListener('click',e=>{
   }
   else if(b.id==='hbDel'){
     const h=S.habits.find(x=>x.id===HB.id);if(!h)return;
-    if(!confirm(`「${h.name}」とその記録をすべて削除します。よろしいですか？`))return;
-    S.habits=S.habits.filter(x=>x!==h);save();hbLast='';renderHabits();renderMgrIfOpen();hbBack();
+    askC({msg:`「${h.name}」を削除しますか？`,sub:'この習慣の記録もすべて消えます。',ok:'削除する'}).then(y=>{
+      if(!y||!S.habits.includes(h))return;
+      S.habits=S.habits.filter(x=>x!==h);save();hbLast='';renderHabits();renderMgrIfOpen();hbBack();
+    });
   }
 });
 function hbArchive(id){
@@ -2574,7 +2633,13 @@ function mgrExtra(){
     `<div class="lbl">朝の通知（今日の予定とToDo）</div><div class="chips"><button class="chip${n.am<0?' on':''}" data-am="-1">なし</button><button class="chip${n.am>=0?' on':''}" data-am="t">${n.am>=0?fmtT(n.am):'時刻を決める'}</button></div>`+
     `<div class="lbl">通知サーバーのURL</div><input class="in" id="ntUrl" type="url" inputmode="url" placeholder="https://sukima-push.○○.workers.dev" value="${esc(n.url||'')}" autocomplete="off" autocapitalize="off">`+
     `<div class="hint">未設定でも、アプリを開いている間は通知されます。閉じていても届けるには、push-server フォルダの手順でサーバーを作り、そのURLをここに貼ります。</div>`;
-  h+=`<div class="sech">ロック</div>`+(lkGet()?`<div class="hint">パスコード: オン（3桁）。アプリを開くたびに入力します（5分以内に戻った場合を除く）。</div><div class="chips"><button class="btn" id="lkChg">変更</button><button class="btn warn" id="lkOff">解除</button></div>`:`<div class="hint">端末を他の人に見られても、予定を開けないようにします（3桁の数字）。</div><div class="chips"><button class="btn pri" id="lkSet">パスコードを設定</button></div>`);
+  const lg=lkGrace();
+  h+=`<div class="sech">ロック</div>`+(lkGet()?`<div class="hint">パスコード: オン（3桁）。</div>`+
+    `<div class="lbl">もう一度パスコードを求めるまでの時間</div><div class="chips">${[[0,'すぐ'],[60000,'1分'],[300000,'5分']].map(([v,l])=>`<button class="chip${lg===v?' on':''}" data-lg="${v}">${l}</button>`).join('')}</div>`+
+    `<div class="hint">アプリを閉じてから、この時間がたつと、開いたときにパスコードを求めます。</div>`+
+    `<label class="sw"><input type="checkbox" id="lkTt" ${lkTitles()?'checked':''}>ロック画面に今日の予定名を表示</label>`+
+    `<div class="hint">オフのときは「今日の予定 ○件」だけを表示します。</div>`+
+    `<div class="chips"><button class="btn" id="lkChg">変更</button><button class="btn warn" id="lkOff">解除</button></div>`:`<div class="hint">端末を他の人に見られても、予定を開けないようにします（3桁の数字）。</div><div class="chips"><button class="btn pri" id="lkSet">パスコードを設定</button></div>`);
   h+=`<div class="sech">習慣（最大${HB_MAX}つ）</div>`+
     hbSorted().map(x=>`<div class="trow" style="${hbStyle(x)}"><div class="ti"><b style="color:var(--ht)">${esc(x.name)}</b><span>連続 ${hbStreak(x)}日${x.goal?`（目標${x.goal}日${x.achieved?' 達成':''}）`:''} ・ 累計 ${Object.keys(x.done).length}日</span></div><div class="bt"><button class="btn sm" data-hbe="${x.id}">編集</button></div></div>`).join('')+
     `<div style="margin-top:6px"><button class="btn" id="hbList">習慣の設定・編集（${S.habits.length}/${HB_MAX}）</button></div>`;
@@ -2589,6 +2654,7 @@ function mgrClick(b){
   if(d.nl!==undefined){S.notif.lead=+d.nl;save();renderMgr();return true}
   if(b.id==='ntRvT'){openClock({label:'振り返り通知の時刻',v:S.notif.rvT,cb:m=>{S.notif.rvT=m;save();renderMgr()}});return true}
   if(d.am!==undefined){if(d.am==='-1'){S.notif.am=-1;save();renderMgr()}else openClock({label:'朝の通知の時刻',v:S.notif.am>=0?S.notif.am:450,cb:m=>{if(m==null)return;S.notif.am=m;save();renderMgr()}});return true}
+  if(d.lg!==undefined){lkOptPut({gr:+d.lg});renderMgr();return true}
   if(b.id==='lkSet'){$('#mgr').classList.add('hide');lkStart('set1');return true}
   if(b.id==='lkChg'){$('#mgr').classList.add('hide');lkStart('check-change');return true}
   if(b.id==='lkOff'){$('#mgr').classList.add('hide');lkStart('check-off');return true}
@@ -2599,7 +2665,8 @@ function mgrClick(b){
 }
 function mgrChange(e){
   const t=e.target;
-  if(t.id==='ntRv'){S.notif.rv=t.checked;save()}
+  if(t.id==='lkTt'){lkOptPut({tt:t.checked})}
+  else if(t.id==='ntRv'){S.notif.rv=t.checked;save()}
   else if(t.id==='ntUrl'){S.notif.url=t.value.trim().replace(/\/+$/,'');S.notif.srv=false;save();if(S.notif.on&&S.notif.url)subscribePush().then(()=>renderMgrIfOpen())}
 }
 
@@ -3149,7 +3216,8 @@ $('#ppBody').addEventListener('click',async e=>{
     if(d.a==='view'){$('#pp').classList.add('hide');setView(id)}
     else if(d.a==='free'){$('#pp').classList.add('hide');openFR(['me',id])}
     else if(d.a==='del'){
-      if(!confirm('このメンバーを削除しますか？'))return;
+      const m0=S.members.find(m=>m.id===id);
+      if(!await askC({msg:'このメンバーを削除しますか？',sub:m0&&m0.name?`「${m0.name}」`:'',ok:'削除する'}))return;
       snap();S.members=S.members.filter(m=>m.id!==id);
       if(S.fr.ids)S.fr.ids=S.fr.ids.filter(x=>x!==id);
       save();
