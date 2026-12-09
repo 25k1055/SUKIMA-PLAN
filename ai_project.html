@@ -13,9 +13,11 @@
 <meta name="color-scheme" content="dark light">
 <title>Agenda & Acta</title>
 <script>
-/* 朝6:00-12:00 / 昼12:00-18:00 / 夜18:00-翌6:00 で配色を自動切り替え */
+/* 配色: 初期は「自動」(朝6:00-12:00 / 昼12:00-18:00 / 夜18:00-翌6:00で切り替え)。設定で1つに固定もできる(端末ごとに保存) */
+var THEME_KEY='uniplan_theme';
+function themePref(){try{var v=localStorage.getItem(THEME_KEY);return(v==='am'||v==='pm'||v==='night')?v:'auto'}catch(e){return'auto'}}
 function applyTheme(){
-  var h=new Date().getHours(),t=h>=6&&h<12?'am':h>=12&&h<18?'pm':'night',r=document.documentElement;
+  var pf=themePref(),h=new Date().getHours(),t=pf!=='auto'?pf:h>=6&&h<12?'am':h>=12&&h<18?'pm':'night',r=document.documentElement;
   if(r.getAttribute('data-theme')===t)return;
   r.setAttribute('data-theme',t);
   var bg={am:'#f3e6d6',pm:'#f8f6fc',night:'#0b0907'}[t];
@@ -55,7 +57,7 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 /* ===== main (vertical snap, 2 sections visible) ===== */
 #main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain}
 .sec{display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:always;min-height:0;overflow:hidden;
-  border-bottom:2px solid var(--ind);height:calc((100vh - 52px)/2)}
+  border-bottom:2px solid var(--ind);height:50%}
 .sh{flex:none;display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--bg);border-bottom:1px solid var(--sea);min-height:36px}
 .sh b{color:var(--bw);font-size:15px;white-space:nowrap}
 .sh .note{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -618,7 +620,7 @@ body.dyopen #dy{transform:none}
 /* v24 実際の時間の枠(濃い枠)を予定に重ねる。重なった予定は薄くして左に寄せ、濃い枠は右側に出す */
 .dyb.plan.thin{opacity:.4;padding-right:58%;white-space:nowrap;text-overflow:ellipsis}
 .dyb.ext.ov{left:44%}
-.dyb.dia,.dyb.ext{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dyb.dia,.dyb.ext,.dyb.plan{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* v24 長押しで動かせる状態(枠ごとの移動と、上下の端の調整) */
 .dyb.adj{overflow:visible;z-index:6;outline:2px solid var(--gold);outline-offset:1px;touch-action:none}
 .dyb.mv::after{content:attr(data-tip);position:absolute;right:2px;top:2px;background:var(--bg2);color:var(--gold);border:1px solid var(--gold);padding:0 4px;font-size:10px;line-height:15px;border-radius:2px;pointer-events:none}
@@ -1060,6 +1062,7 @@ function saveMemo(id,v){
 function toggleExp(id,k){
   blurMemo();EXP=EXP===id?null:id;
   if(k!==sel)setSel(k,{scroll:false});else{renderWeek();renderDay()}
+  if(EXP)goPair([...secs].indexOf($('#s2')));   // メモを開いたら「日」を上側に(キーボードで隠れにくくする)
 }
 function evAction(box,b){
   const id=box.dataset.id,act=b.dataset.xa,e=S.events.find(x=>x.id===id);
@@ -1740,7 +1743,10 @@ async function deleteTemplate(id){
 
 /* ================= 定型・設定 ================= */
 function renderMgr(){
-  let h=`${installEv?'<div class="chips"><button class="btn" id="mgrInst">アプリを追加</button></div>':''}<div class="sech">定型</div>`;
+  const tpf=themePref();
+  let h=`${installEv?'<div class="chips"><button class="btn" id="mgrInst">アプリを追加</button></div>':''}<div class="sech">配色</div>`+
+    `<div class="chips">${[['auto','自動'],['am','朝(ベージュ)'],['pm','昼(ラベンダー)'],['night','夜(黒)']].map(([v,l])=>`<button class="chip${tpf===v?' on':''}" data-th="${v}">${l}</button>`).join('')}</div>`+
+    `<div class="hint">${tpf==='auto'?'時間帯で自動で切り替わります(朝6時・昼12時・夜18時)。上から選ぶと、その配色に固定されます。':'選んだ配色に固定しています。「自動」で時間帯の切り替えに戻ります。'}この設定はこの端末だけに保存されます。</div><div class="sech">定型</div>`;
   for(const t of S.templates){
     const per=(t.from||t.to)?` ・ ${t.from?md(t.from):'…'}〜${t.to?md(t.to):'…'}`:'';
     h+=`<div class="trow" data-id="${t.id}"><div class="ti"><b>${esc(t.title)}</b><span><i class="cdot c-${t.cat}"></i>${t.days.map(d=>WD[d]).join('')} ${fmtT(t.start)}–${fmtT(t.end)}${per}</span></div>`+
@@ -1794,18 +1800,17 @@ const main=$('#main'),secs=$$('.sec');
 let secH=300;
 const curPair=()=>secH?Math.max(0,Math.min(secs.length-2,Math.round(main.scrollTop/secH))):0;
 function layout(){
-  const p=curPair();secH=Math.floor(main.clientHeight/2);
-  secs.forEach(s=>s.style.height=secH+'px');
+  const p=curPair();secH=main.clientHeight/2;   // 高さはCSSで常に半分。ここでは位置だけ合わせる
   main.scrollTo({top:p*secH,behavior:'auto'});
   monEl.scrollTo({left:visIdx*monEl.clientWidth,behavior:'auto'});
 }
 function goPair(p,smooth=true){main.scrollTo({top:Math.min(secs.length-2,p)*secH,behavior:smooth?'smooth':'auto'})}
 let lastW=innerWidth;
-window.addEventListener('resize',()=>{
-  const a=document.activeElement;
-  if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&innerWidth===lastW)return; // キーボード表示中は再計算しない
-  lastW=innerWidth;layout();
-});
+const kbdUp=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))};
+const relayout=()=>{const w=innerWidth;if(kbdUp()&&w===lastW)return;lastW=w;layout()};   // キーボード表示中は再計算しない
+window.addEventListener('resize',relayout);
+if(window.ResizeObserver)new ResizeObserver(relayout).observe(main);                      // 上端の余白などが後から変わっても追従
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!kbdUp())layout()},350));     // キーボードを閉じたら高さを確認し直す
 window.addEventListener('orientationchange',()=>setTimeout(layout,200));
 // 「＋」ボタン: ToDo画面ではToDo、それ以外は予定を追加
 document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||viewAs!=='me')return;openSheet({mode:b.dataset.add==='todo'?'todo':'event'})});
@@ -2236,7 +2241,7 @@ document.addEventListener('click',e=>{const h=e.target.closest('.hdl');if(h)open
    予定は読み取るだけ(書き換えない)。「延長」も日記の中だけの記録(ev付き)。 */
 const DY={date:null,ed:null,Y:null};   // ed: {kind:'d'|'x', id, ev, gs, ge, s, e}
 let DYL=null,DYD=null,dyDragAt=0;   // 長押しの待ち / 動かしている最中 / 動かした直後の時刻(その直後のタップを無視する)
-const DYM={id:null};   // 長押しで「動かせる状態」にしている枠(日記のid)。タップで入力画面、長押しで移動・端の調整
+const DYM={id:null,tmp:null};   // id=長押しで「動かせる状態」にしている枠(日記のid。タップで入力画面、長押しで移動・端の調整) / tmp=予定の枠の長押しで作った、まだ保存していない実際の時間(動かしたときだけ保存)
 const DYH='<i class="dyh dyhs" data-h="s"></i><i class="dyh dyhe" data-h="e"></i>';
 const DMAX=80,DCAP=110;
 const dyLimit=k=>k===todayK()?nowMin():1440;
@@ -2244,7 +2249,9 @@ const dyEnts=k=>S.diary.filter(x=>x.date===k&&!x.ev);
 const dyDone=k=>S.events.filter(e=>e.date===k&&isDone(e)&&e.end>e.start).sort((a,b)=>a.start-b.start||a.end-b.end);
 const dyFaint=k=>S.events.filter(e=>e.date===k&&!e.ro&&!isDone(e)&&e.end>e.start).sort((a,b)=>a.start-b.start||a.end-b.end);
 function dyExts(k){
-  return S.diary.filter(x=>x.date===k&&x.ev).map(x=>{
+  const L=S.diary.filter(x=>x.date===k&&x.ev);
+  if(DYM.tmp&&DYM.tmp.date===k&&!L.some(x=>x.id===DYM.tmp.id))L.push(DYM.tmp);
+  return L.map(x=>{
     const ev=S.events.find(e=>e.id===x.ev);
     return ev&&ev.date===k&&isDone(ev)&&x.end>x.start?{d:x,ev,s:Math.max(0,x.start),e:Math.min(1440,x.end)}:null;
   }).filter(Boolean);
@@ -2310,6 +2317,7 @@ function dyTop(){
 }
 function dyRender(){
   if(DYD)return;   // 枠を動かしている間は描き直さない(動かしている枠の位置がずれるため)
+  if(DYM.tmp&&DYM.id!==DYM.tmp.id)DYM.tmp=null;   // 動かせる状態が終わったら、保存していない枠は捨てる
   const k=DY.date,tk=todayK(),ed=DY.ed;
   $('#dyLab').textContent=md(k)+(k===tk?' 今日':'');
   $('#dyNext').disabled=k>=tk;
@@ -2329,7 +2337,12 @@ function dyRender(){
   items.forEach(it=>{
     const top=Y.y(it.s),ht=Math.max(2,Y.y(it.e)-top),st=`top:${top.toFixed(1)}px;height:${ht.toFixed(1)}px`,tm=ht>=34?`<small>${fmtT(it.s)}–${fmtT(it.e)}</small>`:'';
     const sel=it.sel||(ed&&ed.kind==='x'&&it.t==='p'&&it.ev.id===ed.ev)?' sel':'';
-    if(it.t==='g')h+=`<div class="dyb gap" data-t="g" style="${st}">${ht>=22?`＋ 空き（${dyDur(it.e-it.s)}）`:''}</div>`;
+    if(it.t==='g'){   // 「＋ 空き(○h)」の文字は、ほかの枠(未達成の予定・入力中の枠など)と重ならない場所にだけ出す
+      const LH=22,bl=items.filter(o=>o.t!=='g').map(o=>[Y.y(o.s),Math.max(Y.y(o.e),Y.y(o.s)+2)]).filter(([a,b])=>b>top&&a<top+ht);
+      const cands=[top,...bl.map(x=>x[1])].filter(y=>y>=top-.5&&y+LH<=top+ht+.5).sort((a,b)=>a-b);
+      const pos=cands.find(y=>!bl.some(([a,b])=>y<b&&y+LH>a));
+      h+=`<div class="dyb gap" data-t="g" style="${st}${pos!=null&&pos>top+.5?`;padding-top:${(pos-top+2).toFixed(1)}px`:''}">${pos!=null?`＋ 空き（${dyDur(it.e-it.s)}）`:''}</div>`;
+    }
     else if(it.t==='f')h+=`<div class="dyb fnt" data-t="f" data-s="${it.s}" data-e="${it.e}" style="${st}">${esc(it.ev.title)}（${S.reviews[k]?'未達成':'未登録'}）${it.ev.todo?' ToDo':''}</div>`;
     else if(it.t==='p')h+=`<div class="dyb plan c-${it.ev.cat}${it.thin?' thin':''}${sel}" data-t="p" data-ev="${it.ev.id}" style="${st}"><b>${esc(it.ev.title)}</b> ✓${tm}</div>`;
     else if(it.t==='x')h+=`<div class="dyb ext c-${it.ev.cat}${it.ov?' ov':''}${sel}${DYM.id===it.d.id?' adj':''}" data-t="x" data-ev="${it.ev.id}" data-id="${it.d.id}" style="${st}"><b>${esc(it.ev.title)}</b> ${it.s>=it.ev.end?'延長':'実際'}${tm}${DYM.id===it.d.id?DYH:''}</div>`;
@@ -2465,13 +2478,27 @@ function dyRangeOf(rec){
   return [g?g[0]:rec.start,g?Math.max(g[1],rec.end):rec.end];
 }
 const dyTimeTxt=(s,e)=>fmtT(s)+'–'+fmtT(e);
+const dyHasActual=evId=>S.diary.some(x=>x.ev===evId&&x.date===DY.date)||!!(DYM.tmp&&DYM.tmp.ev===evId);
+/* 達成済みの予定の枠を長押し: 予定と同じ時刻の「実際の時間」(濃い枠)を作る。まだ保存せず、動かしたときだけ保存する */
+function dyPlanLP(el){
+  const k=DY.date,ev=S.events.find(x=>x.id===el.dataset.ev);if(!ev||!isDone(ev))return null;
+  const s=Math.max(0,ev.start),e=Math.min(1440,ev.end);
+  if(e-s<5)return null;
+  const rec={id:uid(),date:k,start:s,end:e,text:'',ev:ev.id};
+  DYM.tmp=rec;
+  const n=document.createElement('div');
+  n.className=`dyb ext c-${ev.cat} ov`;n.dataset.t='x';n.dataset.ev=ev.id;n.dataset.id=rec.id;n.style.cssText=el.style.cssText;
+  n.innerHTML=`<b>${esc(ev.title)}</b> 実際${el.querySelector('small')?`<small>${fmtT(s)}–${fmtT(e)}</small>`:''}`;
+  el.classList.add('thin');el.parentNode.appendChild(n);
+  return n;
+}
 function dyCancelLP(){if(DYL){clearTimeout(DYL.t);DYL=null}}
 function dyEnterAdj(el){
   $$('#dyGrid .adj').forEach(n=>{n.classList.remove('adj');n.querySelectorAll('.dyh').forEach(h=>h.remove())});
   DYM.id=el.dataset.id;el.classList.add('adj');el.insertAdjacentHTML('beforeend',DYH);
 }
 function dyDragStart(mode,el,y0){   // mode: 'mv'=枠ごと / 's'=開始の端 / 'e'=終了の端
-  const rec=S.diary.find(x=>x.id===el.dataset.id);if(!rec||!DY.Y)return false;
+  const rec=S.diary.find(x=>x.id===el.dataset.id)||(DYM.tmp&&DYM.tmp.id===el.dataset.id?DYM.tmp:null);if(!rec||!DY.Y)return false;
   const [gs,ge]=dyRangeOf(rec),gr=$('#dyGrid').getBoundingClientRect();
   DYD={mode,el,rec,gs,ge,Y:DY.Y,s0:rec.start,e0:rec.end,s:rec.start,e:rec.end,y:y0,y0,moved:false,
     off:y0-gr.top-DY.Y.y(mode==='e'?rec.end:rec.start)};
@@ -2500,7 +2527,9 @@ function dyDragEnd(ok){
   const D=DYD;if(!D)return;DYD=null;
   clearInterval(D.timer);document.body.classList.remove('dydrag');dyDragAt=Date.now();
   if(ok&&D.moved&&(D.s!==D.s0||D.e!==D.e0)){
-    snap();D.rec.start=D.s;D.rec.end=D.e;save();
+    snap();D.rec.start=D.s;D.rec.end=D.e;
+    if(DYM.tmp&&D.rec===DYM.tmp){S.diary.push(D.rec);DYM.tmp=null}   // 予定の枠の長押しから作った枠は、動かしたときに初めて保存
+    save();
     toast('✓ '+dyTimeTxt(D.s,D.e));
   }
   dyRender();
@@ -2508,15 +2537,18 @@ function dyDragEnd(ok){
 $('#dyGrid').addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   if(DY.ed||DYD)return;
-  const hd=e.target.closest('.dyh'),el=e.target.closest('.dyb.dia,.dyb.ext');
+  const hd=e.target.closest('.dyh'),el=e.target.closest('.dyb.dia,.dyb.ext,.dyb.plan');
   if(!el)return;
+  if(el.classList.contains('plan')&&(hd||dyHasActual(el.dataset.ev)))return;   // すでに「実際の時間」がある予定は、その濃い枠を操作する
   dyCancelLP();
   if(hd){if(el.classList.contains('adj'))dyDragStart(hd.dataset.h,el,e.clientY);return}
   if(el.classList.contains('adj')){DYL={el,x0:e.clientX,y0:e.clientY,adj:true};return}   // 動かせる状態の枠: 指を動かせばそのまま移動
   DYL={el,x0:e.clientX,y0:e.clientY};
   DYL.t=setTimeout(()=>{   // 長押し: 動かせる状態に入り、そのまま指で移動できる
     const L=DYL;DYL=null;if(!L)return;
-    dyEnterAdj(L.el);dyDragStart('mv',L.el,L.y0);
+    let tg=L.el;
+    if(L.el.classList.contains('plan')){tg=dyPlanLP(L.el);if(!tg)return}   // 予定の枠: 同じ時刻の濃い枠を作って、それを動かす
+    dyEnterAdj(tg);dyDragStart('mv',tg,L.y0);
     if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}
   },350);
 });
@@ -2530,7 +2562,7 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('pointerup',()=>{dyCancelLP();dyDragEnd(true)});
 document.addEventListener('pointercancel',()=>{dyCancelLP();dyDragEnd(false)});
 document.addEventListener('touchmove',e=>{if(DYD)e.preventDefault()},{passive:false});
-$('#dyGrid').addEventListener('contextmenu',e=>{if(e.target.closest('.dyb.dia,.dyb.ext'))e.preventDefault()});
+$('#dyGrid').addEventListener('contextmenu',e=>{if(e.target.closest('.dyb.dia,.dyb.ext,.dyb.plan'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!document.body.classList.contains('dyopen'))return;
   if(DYM.id){DYM.id=null;dyRender();return}
@@ -2728,6 +2760,7 @@ function mgrExtra(){
 }
 function mgrClick(b){
   const d=b.dataset;
+  if(d.th!==undefined){try{d.th==='auto'?localStorage.removeItem(THEME_KEY):localStorage.setItem(THEME_KEY,d.th)}catch(_){}applyTheme();renderMgr();return true}
   if(d.lg!==undefined){lkOptPut({gr:+d.lg});renderMgr();return true}
   if(b.id==='lkSet'){$('#mgr').classList.add('hide');lkStart('set1');return true}
   if(b.id==='lkChg'){$('#mgr').classList.add('hide');lkStart('check-change');return true}
