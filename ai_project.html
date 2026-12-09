@@ -657,6 +657,16 @@ html.lkcv #lkCv{display:flex}
 #cf .cfa .btn{flex:1;min-width:0;padding:10px 6px;font-size:14px;white-space:normal}
 #cf .cfa .btn.warn{border-color:var(--sea);color:var(--seat);font-weight:700;box-shadow:inset 0 0 0 1px var(--sea)}
 #cf .cfa .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* v27 パソコン(幅1000px以上)の3分割: 左=日記 / 中央=A&A / 右=設定・定型。左右は常に表示 */
+body.pc{padding-left:25vw;padding-right:25vw}
+body.pc #sheet,body.pc #clk,body.pc #hb,body.pc #tq,body.pc #pp,body.pc #fr,body.pc #cf,body.pc #sideBg{left:25vw;right:25vw}
+body.pc #side{right:25vw;visibility:hidden}
+body.pc.sideopen #side{visibility:visible}
+body.pc #dyBg{display:none}
+body.pc #dy{width:25vw;min-width:0;max-width:none;transform:none;transition:none;box-shadow:none;z-index:5}
+body.pc #dyX,body.pc #mgrClose{display:none}
+body.pc #mgr,body.pc #mgr.hide{display:flex;position:fixed;top:0;right:0;bottom:0;left:auto;width:25vw;background:var(--bg2);border-left:3px double var(--rule);z-index:5;align-items:stretch}
+body.pc #mgr .panel{max-width:none;width:100%;height:100%;border:none;border-radius:0;background:var(--bg2);padding-top:max(12px,env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -1758,9 +1768,10 @@ function renderMgr(){
   h+=`<div class="sech">データ</div>`+
     `<div class="chips"><button class="btn" id="expS">共有</button><button class="btn" id="exp">保存</button><button class="btn" id="ics">.ics</button><button class="btn" id="impB">読込</button><button class="btn warn" id="rst">初期化</button></div><div class="hint">共有: Google Drive・iCloud・LINE などへ保存　保存: ダウンロード　.ics: Googleカレンダー等に読み込める形式　読込: バックアップを読み込む</div>`;
   h+=`<div class="chips"><button class="btn" id="gcB">Googleカレンダーから読込(.ics)</button></div><div class="hint">パソコンでGoogleカレンダーから書き出した.icsを選ぶと、今日から12週先までの予定を取り込みます(グレー・タイトルと日時だけ)。ZIPは展開してください。取り込んだ予定は.icsの書き出しに含めません。</div>`;
-  $('#mgrBody').innerHTML=h;
+  h+=`<div class="sech">Googleから引っ越す</div><div class="hint" style="line-height:1.7">1. パソコンでGoogleカレンダーを開き、設定 → インポート／エクスポート → 「エクスポート」で書き出す(ZIPができます)<br>2. ZIPを展開して、中の.icsファイルを取り出す<br>3. A&Aの「Googleカレンダーから読込(.ics)」でその.icsを選ぶ<br>※ 今日から12週先までの予定が、グレーで入ります(タイトルと日時だけ)。<br>※ 端末を変えるとき: 古い端末で「保存」→ 新しい端末のA&Aで「読込」。</div>`;
+  const mb=$('#mgrBody'),st=mb.scrollTop;mb.innerHTML=h;mb.scrollTop=st;
 }
-function renderMgrIfOpen(){if(!$('#mgr').classList.contains('hide'))renderMgr()}
+function renderMgrIfOpen(){if(isPC()||!$('#mgr').classList.contains('hide'))renderMgr()}
 function openMgr(){renderMgr();$('#mgr').classList.remove('hide')}
 $('#mgrClose').onclick=()=>$('#mgr').classList.add('hide');
 $('#mgr').addEventListener('click',e=>{
@@ -1776,8 +1787,8 @@ $('#mgr').addEventListener('click',e=>{
   else if(a==='16')doApply(ws,addDays(ws,16*7-1),id,'今後16週');
   else if(a==='ed'){$('#mgr').classList.add('hide');openEdit('tpl',id)}
   else if(a==='del')deleteTemplate(id);
-  else if(b.id==='exp'){downloadText('agenda-and-acta_backup.json',backupJSON(),'application/json');S.lastBackup=Date.now();save()}
-  else if(b.id==='expS'){sendFile('agenda-and-acta_backup.json',backupJSON(),'application/json').then(ok=>{if(ok){S.lastBackup=Date.now();save()}})}
+  else if(b.id==='exp'){downloadText(bkName(),backupJSON(),'application/json');S.lastBackup=Date.now();save()}
+  else if(b.id==='expS'){sendFile(bkName(),backupJSON(),'application/json').then(ok=>{if(ok){S.lastBackup=Date.now();save()}})}
   else if(b.id==='gcB'){$('#gcF').click()}
   else if(b.id==='ics'){sendFile('agenda-and-acta.ics',buildICS(),'text/calendar')}
   else if(b.id==='impB')$('#imp').click();
@@ -1798,13 +1809,19 @@ $('#imp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   if(f.size>20e6){toast('ファイルが大きすぎます',false);e.target.value='';return}
   const rd=new FileReader();
-  rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!isObj(o)||!Array.isArray(o.events))throw 0;snap();S=fromObj(o);purgeTodos();commit();renderMgrIfOpen();toast('バックアップを読み込みました')}
-    catch(_){toast('読み込めないファイルです',false)}};
+  rd.onload=async()=>{
+    let n;try{const o=JSON.parse(rd.result);if(!isObj(o)||!Array.isArray(o.events))throw 0;n=fromObj(o)}
+    catch(_){toast('読み込めないファイルです',false);return}
+    const cnt=x=>(x.events||[]).filter(v=>!v.gid).length;
+    const ok=await askC({msg:'この端末のデータを、ファイルの内容に置き換えます。',sub:`予定 ${cnt(S)}件 → ${cnt(n)}件\n読み込んだあとも「取消」で元に戻せます。`,ok:'置き換える',no:'やめる'});
+    if(!ok)return;
+    snap();S=n;purgeTodos();commit();renderMgrIfOpen();toast('バックアップを読み込みました')};
   rd.readAsText(f);e.target.value='';
 });
 
 /* ================= 全体レイアウト・タブ ================= */
 const main=$('#main'),secs=$$('.sec');
+const isPC=()=>document.body.classList.contains('pc');
 let secH=300;
 const curPair=()=>secH?Math.max(0,Math.min(secs.length-2,Math.round(main.scrollTop/secH))):0;
 function layout(){
@@ -1910,7 +1927,7 @@ $('#lkP').addEventListener('click',async e=>{
   if(LK.buf.length===3)await lkSubmit();
 });
 $('#lkC').onclick=lkClose;
-$('#lkB').onclick=()=>{downloadText('agenda-and-acta_backup.json',backupJSON(),'application/json');S.lastBackup=Date.now();save();toast('バックアップを保存しました',false)};
+$('#lkB').onclick=()=>{downloadText(bkName(),backupJSON(),'application/json');S.lastBackup=Date.now();save();toast('バックアップを保存しました',false)};
 $('#lkF').onclick=async()=>{
   if(!await askC({msg:'パスコードを忘れた場合は、このアプリのデータをすべて消して最初の状態に戻します。',sub:'バックアップファイルがあれば、あとで「読込」で戻せます。',ok:'消す'}))return;
   if(!await askC({msg:'本当に消しますか？',sub:'バックアップがない場合は元に戻せません。',ok:'完全に消す'}))return;
@@ -2138,7 +2155,7 @@ $('#rNext').onclick=()=>setSel(iso(addDays(parseISO(sel),1)));
 
 /* ================= アプリ化（PWA） ================= */
 let installEv=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(!$('#mgr').classList.contains('hide'))renderMgr()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(isPC()||!$('#mgr').classList.contains('hide'))renderMgr()});
 window.addEventListener('appinstalled',()=>{installEv=null});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
@@ -2225,9 +2242,9 @@ function sideItems(key){
   }
   it.push({grp:'共通'});
   if(viewAs==='me'&&key!=='rec')add('','習慣の設定・編集',openHabitList,hbSub);
-  if(viewAs==='me')add('','日記を開く',openDiary);
+  if(viewAs==='me'&&!isPC())add('','日記を開く',openDiary);
   add('','スケジュール共有',openPP);
-  add('','設定・定型',openMgr);
+  if(!isPC())add('','設定・定型',openMgr);
   return it;
 }
 function openSide(key){
@@ -2401,7 +2418,8 @@ function dyScrollInit(){
   const st=[...dyDone(k).map(e=>e.start),...dyEnts(k).map(x=>x.start)];
   list.scrollTop=Math.max(0,Y.y(st.length?Math.max(0,Math.min(...st)-60):420));
 }
-function closeDiary(){
+function closeDiary(force){
+  if(isPC()&&force!==true)return;   // パソコンでは日記を閉じられない
   if(REC){try{REC.stop()}catch(_){}}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   DY.ed=null;DYM.id=null;$('#dySheet').classList.add('hide');
@@ -2580,6 +2598,7 @@ document.addEventListener('keydown',e=>{
 /* 月・週・日の本体は横スワイプが「月送り・横スクロール」に使われるため、帯（◀日付▶の行・曜日・習慣）と ToDo 画面で反応させる */
 let SW=null;
 function swStart(x,y,target){
+  if(isPC()){if(document.body.classList.contains('sideopen'))SW={close:true,x,y};return}   // パソコンでは左右スワイプで画面を出さない
   if(document.body.classList.contains('sideopen')){SW={close:true,x,y};return}
   if(document.body.classList.contains('dyopen')){if(!(target&&target.closest&&target.closest('input,textarea,.dyb.adj,.dyh')))SW={dclose:true,x,y};return}
   if(!target||!target.closest||target.closest('.ov:not(.hide)'))return;
@@ -2962,6 +2981,7 @@ async function sendFile(name,text,type){
   downloadText(name,text,type);return true;
 }
 const backupJSON=()=>JSON.stringify(S,null,1);
+const bkName=()=>'agenda-and-acta_'+todayK().replace(/-/g,'')+'.json';
 
 /* --- .ics（Googleカレンダー等に読み込める形式） --- */
 const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
@@ -3184,6 +3204,7 @@ function setView(id){
   $('#s3').classList.toggle('viewing',id!=='me');
   $('#s3t').textContent=id==='me'?'ToDo':'共通の空き';
   renderVbar();layout();renderAll();
+  if(isPC()&&id==='me'&&!document.body.classList.contains('dyopen'))openDiary();
 }
 $('#vbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -3365,6 +3386,18 @@ $('#ppFile').addEventListener('change',e=>{
 $('#ppClose').onclick=()=>$('#pp').classList.add('hide');
 $('#pp').addEventListener('click',e=>{if(e.target.id==='pp')$('#pp').classList.add('hide')});
 
+/* ================= パソコン3分割の切り替え ================= */
+const PCQ=window.matchMedia?matchMedia('(min-width:1000px)'):{matches:false};
+function applyPC(){
+  const on=PCQ.matches;if(on===isPC())return;
+  document.body.classList.toggle('pc',on);
+  closeSide();
+  if(on){$('#mgr').classList.remove('hide');renderMgr();openDiary()}
+  else{closeDiary(true);$('#mgr').classList.add('hide')}
+  layout();
+}
+if(PCQ.addEventListener)PCQ.addEventListener('change',applyPC);else if(PCQ.addListener)PCQ.addListener(applyPC);
+
 /* ================= 起動 ================= */
 visIdx=idxOfDate(new Date());
 purgeTodos();
@@ -3373,6 +3406,7 @@ renderAll();
 layout();
 goMonth(visIdx,false);
 scrollDayDefault();
+applyPC();
 remindBackup();
 })();
 </script>
