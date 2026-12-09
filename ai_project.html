@@ -128,7 +128,7 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 /* ===== overlays ===== */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .ov.hide{display:none}
-#dup{z-index:65}
+.dcp{flex:none;background:var(--bw);color:var(--onacc);border-color:var(--bw);font-weight:700}
 .panel{width:100%;max-width:640px;height:96vh;height:96dvh;display:flex;flex-direction:column;background:var(--bg);border:2px solid var(--ind);border-bottom:none;
   border-radius:18px 18px 0 0;padding:12px 12px 0}
 .pbody{flex:1;min-height:0;overflow:auto;padding-bottom:12px}
@@ -714,6 +714,7 @@ html.lkcv #lkCv{display:flex}
       <b id="dayLabel" class="lab"></b>
       <button class="btn sm" id="dNext" aria-label="次の日">▶</button>
       <span class="sp"></span>
+      <button class="btn sm dcp" id="cpyB" type="button" aria-label="複製中(タップで終了)" style="display:none">複製中</button>
       <button class="hdl" data-side="day" aria-label="メニューを開く">‹</button>
       <button class="addb" data-add="event" aria-label="予定を追加">＋</button>
     </div>
@@ -805,11 +806,6 @@ html.lkcv #lkCv{display:flex}
   <div class="pbody" id="tqBody"></div>
   <div class="acts"><span class="sp"></span><button class="btn pri" id="tqOk">追加</button></div>
 </div></div>
-<!-- 予定の複製 -->
-<div class="ov hide" id="dup"><div class="panel sm">
-  <div class="ph"><b style="flex:1;color:var(--bw);font-size:16px">コピーする日を選んでください</b><button class="ib" id="dupX" aria-label="閉じる">✕</button></div>
-  <div class="pbody" id="dupBody"></div>
-</div></div>
 <!-- 招待 -->
 <div class="ov hide" id="pp"><div class="panel">
   <div class="ph"><b style="flex:1;color:var(--bw);font-size:16px">スケジュール共有</b><button class="ib" id="ppClose" aria-label="閉じる">✕</button></div>
@@ -824,6 +820,7 @@ html.lkcv #lkCv{display:flex}
 <div id="toast"></div>
 <div id="cf" class="hide" role="alertdialog" aria-modal="true" aria-labelledby="cfM"><div class="cfb"><div class="cfm" id="cfM"></div><div class="cfs" id="cfS"></div><div class="cfa"><button type="button" class="btn" id="cfNo">やめる</button><button type="button" class="btn warn" id="cfYes">削除する</button></div></div></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
+<input type="file" id="gcF" accept=".ics,text/calendar" hidden>
 
 <!-- ロック画面 -->
 <div id="lock"><div class="lkt" id="lkT"></div><div class="lkdt" id="lkDt"></div><div class="lki" id="lkI"></div><div class="lkd" id="lkD"><i></i><i></i><i></i></div><div class="lkm" id="lkM"></div>
@@ -897,8 +894,9 @@ function sanitizeS(o){
   const fixColor=x=>{if(typeof x.color!=='string'||!SAFE_COLOR.test(x.color))x.color='#ffd700'};
   const list=k=>{o[k]=(Array.isArray(o[k])?o[k]:[]).filter(isObj);return o[k]};
   const fixMemo=x=>{if('memo' in x){if(typeof x.memo!=='string'||!x.memo.trim())delete x.memo;else if(x.memo.length>600)x.memo=x.memo.slice(0,600)}};
-  list('events').forEach(e=>{fixId(e);setCat(e,evCat(e));fixMemo(e)});
-  list('spans').forEach(x=>{fixId(x);setCat(x,userCat(x.cat));fixMemo(x)});
+  const fixGid=x=>{if('gid' in x&&(typeof x.gid!=='string'||!x.gid||x.gid.length>200))delete x.gid};   // gid=Googleカレンダーから取り込んだ印
+  list('events').forEach(e=>{fixId(e);setCat(e,evCat(e));fixMemo(e);fixGid(e)});
+  list('spans').forEach(x=>{fixId(x);setCat(x,userCat(x.cat));fixMemo(x);fixGid(x)});
   list('templates').forEach(t=>{fixId(t);setCat(t,'orange');t.days=(Array.isArray(t.days)?t.days:[]).filter(d=>Number.isInteger(d)&&d>=0&&d<=6)});
   list('todos').forEach(t=>{fixId(t);if('cat' in t)setCat(t,'brown')});
   list('habits').forEach(h=>{fixId(h);fixColor(h);if(!isObj(h.done))h.done={}});
@@ -1070,7 +1068,7 @@ function evAction(box,b){
   if(!e)return;
   if(act==='mic'){memoVoice(b,box.querySelector('.evxt'),v=>saveMemo(id,v));return}
   if(act==='edit'){blurMemo();openEdit('event',id);return}
-  if(act==='dup'){blurMemo();openDup({type:'event',id});return}
+  if(act==='dup'){blurMemo();startCopy(id);return}
   if(act==='del'){
     askC({msg:'この予定を削除しますか？',sub:`「${e.title}」\n${md(e.date)} ${fmtT(e.start)}–${fmtT(e.end)}`,ok:'削除する'}).then(y=>{
       const x=S.events.find(z=>z.id===id);if(!y||!x)return;
@@ -1148,6 +1146,7 @@ function scrollDayDefault(){
 }
 $('#dayInner').addEventListener('click',e=>{
   if(recentDrag())return;
+  if(CP&&viewAs==='me'){const tr1=$('#dayInner .track');if(tr1)pasteCopy(Math.round((e.clientX-tr1.getBoundingClientRect().left)/HW*4)*15);return}
   if(PL&&viewAs==='me'){const tr0=$('#dayInner .track');if(tr0){plTap(Math.round((e.clientX-tr0.getBoundingClientRect().left)/HW*4)*15)}return}
   const b=e.target.closest('.db');if(b){if(viewAs==='me')toggleExp(b.dataset.id,sel);return}
   if(viewAs!=='me')return;const tr=e.target.closest('.track');if(!tr)return;
@@ -1346,6 +1345,7 @@ function planTodo(t){
   if(!(t.dur>0)){toast('所要時間を設定してください',false);return}
   const left=todoLeft(t);
   if(left<=0){toast('残りはすべて予定に入れ済みです',false);return}
+  if(CP){CP=null;renderCp()}   // 複製中は終了(同時に使えない)
   PL={tid:t.id,title:t.title,rem:left,len:0,start:null,date:null,lenSet:false};
   renderPl();renderDay();
 }
@@ -1483,27 +1483,27 @@ function openEdit(type,id){
     openSheet({mode:'todo',edit:{type,id},v:{title:t.title,due:t.due?t.due.slice(0,10):'',dueT:tm==='23:59'?'':tm,dur:t.dur,prog:t.prog||0,memo:t.memo||''}});
   }
 }
-/* ---- 予定の複製: 日を選ぶと同じ予定をその日に作る ---- */
-let DUP=null;
-function openDup(ed0){
-  const ed=ed0||(SH&&SH.edit);if(!ed)return;
-  const src=ed.type==='span'?S.spans.find(x=>x.id===ed.id):S.events.find(x=>x.id===ed.id);if(!src)return;
-  const d=parseISO(src.date||src.from);
-  DUP={src,span:ed.type==='span',calY:d.getFullYear(),calM:d.getMonth()};renderDup();$('#dup').classList.remove('hide');
+/* ---- 予定の複製(ストック方式): 「複製」でその予定をストックし、「複製中」の間は「日」の時間帯をタップするたびに貼り付ける ---- */
+let CP=null;   // {title,cat,len,pv}  アプリを閉じると消える(保存しない)。メモは貼らない
+function renderCp(){const b=$('#cpyB');if(b)b.style.display=CP?'':'none'}
+function startCopy(id){
+  const o=S.events.find(x=>x.id===id);if(!o)return;
+  CP={title:o.title,cat:userCat(o.cat),len:Math.max(5,o.end-o.start),pv:!!o.pv};
+  if(PL){PL=null;renderPl()}   // ToDoを予定に入れる操作とは同時に使えない
+  closeSheet();EXP=null;renderCp();renderWeek();renderDay();   // メモを閉じて、日の帯を広く使えるようにする
+  goPair([...secs].indexOf($('#s2')));
+  toast(`複製中:「${o.title}」— 日の時間帯をタップで貼り付け`,false);
 }
-function closeDup(){$('#dup').classList.add('hide');DUP=null}
-function renderDup(){$('#dupBody').innerHTML=calHTML(DUP.calY,DUP.calM,()=>false,()=>false)}
-$('#dupBody').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||!DUP)return;
-  if(b.dataset.cn){DUP.calM+=+b.dataset.cn;if(DUP.calM<0){DUP.calM=11;DUP.calY--}if(DUP.calM>11){DUP.calM=0;DUP.calY++}renderDup();return}
-  const k=b.dataset.cd;if(!k)return;
-  snap();const o=DUP.src;
-  if(DUP.span){const len=Math.round((parseISO(o.to)-parseISO(o.from))/864e5);const n={id:uid(),title:o.title,cat:userCat(o.cat),from:k,to:iso(addDays(parseISO(k),len))};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.spans.push(n)}
-  else{const n={id:uid(),title:o.title,cat:userCat(o.cat),date:k,start:o.start,end:o.end};if(o.pv)n.pv=true;if(o.memo)n.memo=o.memo;S.events.push(n)}
-  closeDup();closeSheet();commit();setSel(k);toast('✓ '+md(k)+' にコピーしました');
-});
-$('#dupBtn').onclick=()=>openDup();$('#dupX').onclick=closeDup;
-$('#dup').addEventListener('click',e=>{if(e.target.id==='dup')closeDup()});
+function endCopy(){CP=null;renderCp();toast('複製を終了しました',false)}
+function pasteCopy(m){
+  m=Math.max(0,Math.min(1435,m));
+  const end=Math.min(1440,m+CP.len),cut=m+CP.len>1440;
+  const n={id:uid(),title:CP.title,cat:CP.cat,date:sel,start:m,end};if(CP.pv)n.pv=true;
+  snap();S.events.push(n);commit();
+  toast(`✓ ${md(sel)} ${fmtT(m)}–${fmtT(end)} に貼り付け${cut?'(24:00で切りました)':''}`);
+}
+$('#cpyB').onclick=endCopy;
+$('#dupBtn').onclick=()=>{if(SH&&SH.edit)startCopy(SH.edit.id)};
 function closeSheet(){$('#sheet').classList.add('hide');SH=null;document.activeElement&&document.activeElement.blur()}
 $('#shClose').onclick=closeSheet;
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
@@ -1514,7 +1514,7 @@ function setModeUI(){
   $('#hint').textContent=HINTS[SH.mode];
   const ed=!!SH.edit;
   $('#delBtn').style.display=ed?'':'none';
-  $('#dupBtn').style.display=(ed&&SH.mode==='event')?'':'none';
+  $('#dupBtn').style.display=(ed&&SH.mode==='event'&&SH.edit.type!=='span')?'':'none';
   $('#save2').style.display=(!ed&&SH.mode==='tpl')?'':'none';
   $('#saveBtn').textContent=ed?'保存':SH.mode==='tpl'?'登録＋反映':'登録';
 }
@@ -1757,6 +1757,7 @@ function renderMgr(){
   h+=mgrExtra();
   h+=`<div class="sech">データ</div>`+
     `<div class="chips"><button class="btn" id="expS">共有</button><button class="btn" id="exp">保存</button><button class="btn" id="ics">.ics</button><button class="btn" id="impB">読込</button><button class="btn warn" id="rst">初期化</button></div><div class="hint">共有: Google Drive・iCloud・LINE などへ保存　保存: ダウンロード　.ics: Googleカレンダー等に読み込める形式　読込: バックアップを読み込む</div>`;
+  h+=`<div class="chips"><button class="btn" id="gcB">Googleカレンダーから読込(.ics)</button></div><div class="hint">パソコンでGoogleカレンダーから書き出した.icsを選ぶと、今日から12週先までの予定を取り込みます(グレー・タイトルと日時だけ)。ZIPは展開してください。取り込んだ予定は.icsの書き出しに含めません。</div>`;
   $('#mgrBody').innerHTML=h;
 }
 function renderMgrIfOpen(){if(!$('#mgr').classList.contains('hide'))renderMgr()}
@@ -1777,6 +1778,7 @@ $('#mgr').addEventListener('click',e=>{
   else if(a==='del')deleteTemplate(id);
   else if(b.id==='exp'){downloadText('agenda-and-acta_backup.json',backupJSON(),'application/json');S.lastBackup=Date.now();save()}
   else if(b.id==='expS'){sendFile('agenda-and-acta_backup.json',backupJSON(),'application/json').then(ok=>{if(ok){S.lastBackup=Date.now();save()}})}
+  else if(b.id==='gcB'){$('#gcF').click()}
   else if(b.id==='ics'){sendFile('agenda-and-acta.ics',buildICS(),'text/calendar')}
   else if(b.id==='impB')$('#imp').click();
   else if(b.id==='rst'){
@@ -1785,6 +1787,12 @@ $('#mgr').addEventListener('click',e=>{
 });
 $('#mgr').addEventListener('change',e=>{
   mgrChange(e);
+});
+$('#gcF').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(/\.zip$/i.test(f.name)){toast('ZIPを展開して、中の.icsを選んでください',false);return}
+  if(f.size>20e6){toast('ファイルが大きすぎます',false);return}
+  const rd=new FileReader();rd.onload=()=>importGoogleICS(String(rd.result)).catch(()=>toast('読み込めないファイルです',false));rd.readAsText(f);
 });
 $('#imp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
@@ -1821,7 +1829,7 @@ document.addEventListener('keydown',e=>{
   if(!$('#clk').classList.contains('hide')){closeClock();return}
   if(document.body.classList.contains('sideopen')){closeSide();return}
   const open=$$('.ov:not(.hide)');if(!open.length)return;
-  const t=open[open.length-1];if(t.id==='sheet')closeSheet();else if(t.id==='tq')closeTQ();else if(t.id==='dup')closeDup();else t.classList.add('hide');
+  const t=open[open.length-1];if(t.id==='sheet')closeSheet();else if(t.id==='tq')closeTQ();else t.classList.add('hide');
 });
 
 function renderAll(){renderMonth();renderWeek();renderDay();renderTodo();renderFreeBox();renderHabits();renderRecord();if(document.body.classList.contains('dyopen'))dyRender()}
@@ -2970,16 +2978,188 @@ function buildICS(){
   const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda & Acta//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:Agenda & Acta'];
   S.events.forEach(e=>{
+    if(e.gid)return;   // Googleから取り込んだ予定は書き出さない(Googleに二重で戻らないように)
     L.push('BEGIN:VEVENT','UID:'+e.id+'@sukima-plan','DTSTAMP:'+stamp,'DTSTART:'+icsDT(e.date,e.start),'DTEND:'+icsDT(e.date,e.end),
       'SUMMARY:'+icsEsc(e.title),'END:VEVENT');
   });
   S.spans.forEach(x=>{
+    if(x.gid)return;
     const a=x.from.replace(/-/g,''),b=iso(addDays(parseISO(x.to),1)).replace(/-/g,'');
     L.push('BEGIN:VEVENT','UID:'+x.id+'@sukima-plan','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+a,'DTEND;VALUE=DATE:'+b,
       'SUMMARY:'+icsEsc(x.title),'END:VEVENT');
   });
   L.push('END:VCALENDAR');
   return L.map(icsFold).join('\r\n')+'\r\n';
+}
+/* --- Googleカレンダーから読み込み(.ics): 今日から12週先まで。タイトルと日時だけ・グレー・追加だけ(取り込み済みは触らない) --- */
+const ICS_DAYS=84,ICS_MAX=3000,ICS_LOCALTZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return''}})();
+const ICS_WD={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
+const icsUnesc=t=>String(t).replace(/\\[nN]/g,' ').replace(/\\([,;\\])/g,'$1');
+function icsZoned(Y,M,D,h,mi,tz){
+  try{
+    const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+    const want=Date.UTC(Y,M,D,h,mi);let t=want;
+    for(let i=0;i<3;i++){const q=Object.fromEntries(f.formatToParts(new Date(t)).map(x=>[x.type,x.value]));t+=want-Date.UTC(+q.year,+q.month-1,+q.day,+q.hour%24,+q.minute)}
+    return new Date(t);
+  }catch(e){return null}
+}
+function icsWhen(v,params){   // → {allDay,date(端末の時間)} / null
+  const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(String(v).trim());if(!m)return null;
+  const Y=+m[1],M=+m[2]-1,D=+m[3];
+  if(m[4]===undefined)return{allDay:true,date:new Date(Y,M,D)};
+  const h=+m[4],mi=+m[5];let dt;
+  if(m[7])dt=new Date(Date.UTC(Y,M,D,h,mi));
+  else if(params&&params.TZID&&params.TZID!==ICS_LOCALTZ)dt=icsZoned(Y,M,D,h,mi,params.TZID)||new Date(Y,M,D,h,mi);
+  else dt=new Date(Y,M,D,h,mi);
+  return{allDay:false,date:dt};
+}
+const icsKey=(w)=>w.allDay?iso(w.date):iso(w.date)+'T'+pad(w.date.getHours())+pad(w.date.getMinutes());
+function icsProps(lines){
+  const P={};
+  for(const line of lines){
+    const i=line.indexOf(':');if(i<1)continue;
+    const parts=line.slice(0,i).split(';'),name=parts[0].toUpperCase(),params={};
+    for(const q of parts.slice(1)){const j=q.indexOf('=');if(j>0)params[q.slice(0,j).toUpperCase()]=q.slice(j+1).replace(/^"|"$/g,'')}
+    (P[name]=P[name]||[]).push({params,value:line.slice(i+1)});
+  }
+  return P;
+}
+function icsDur(v){
+  const m=/^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(String(v).trim());if(!m)return null;
+  const ms=((+m[2]||0)*7*864e5)+((+m[3]||0)*864e5)+((+m[4]||0)*36e5)+((+m[5]||0)*6e4)+((+m[6]||0)*1e3);
+  return m[1]==='-'?-ms:ms;
+}
+function icsMonthDays(y,mo,bymd,byday,defDay){   // その月の該当する日(1〜末日)
+  const n=new Date(y,mo+1,0).getDate(),set=new Set();
+  if(bymd.length)bymd.forEach(d=>{const x=d>0?d:n+1+d;if(x>=1&&x<=n)set.add(x)});
+  else if(byday.length){
+    byday.forEach(b=>{
+      const days=[];for(let d=1;d<=n;d++)if(new Date(y,mo,d).getDay()===b.w)days.push(d);
+      if(!b.o)days.forEach(d=>set.add(d));else{const x=b.o>0?days[b.o-1]:days[days.length+b.o];if(x)set.add(x)}
+    });
+  }else if(defDay<=n)set.add(defDay);
+  return[...set].sort((a,b)=>a-b);
+}
+/* 繰り返しの該当日を、取り込む範囲([ws,we))の分だけ返す。COUNTは開始日から数える。対応外の指定はnull */
+function icsOccDates(S0,r,ws,we){
+  if(['BYSETPOS','BYWEEKNO','BYYEARDAY','BYHOUR','BYMINUTE','BYSECOND'].some(k=>k in r))return null;
+  const freq=r.FREQ,intv=Math.max(1,+r.INTERVAL||1),cnt=r.COUNT?+r.COUNT:Infinity;
+  if(!['DAILY','WEEKLY','MONTHLY','YEARLY'].includes(freq))return null;
+  let until=null;
+  if(r.UNTIL){const u=icsWhen(r.UNTIL,{});if(!u)return null;until=new Date(u.date.getFullYear(),u.date.getMonth(),u.date.getDate())}
+  const byday=(r.BYDAY||'').split(',').filter(Boolean).map(x=>{const m=/^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x);return m?{o:m[1]?+m[1]:0,w:ICS_WD[m[2]]}:null}).filter(Boolean);
+  const bymd=(r.BYMONTHDAY||'').split(',').filter(Boolean).map(Number).filter(Number.isFinite);
+  const bymo=(r.BYMONTH||'').split(',').filter(Boolean).map(Number).filter(x=>x>=1&&x<=12);
+  const out=[];let n=0,go=true;
+  const push=d=>{
+    if(d<S0)return;
+    if((until&&d>until)||d>=we){go=false;return}
+    n++;if(n>cnt){go=false;return}
+    if(d>=ws)out.push(d);
+  };
+  const ds=S0.getDate();
+  for(let k=0;k<20000&&go;k++){
+    if(freq==='DAILY'){
+      const d=addDays(S0,k*intv);if(!byday.length||byday.some(b=>b.w===d.getDay()))push(d);
+    }else if(freq==='WEEKLY'){
+      const wk=ICS_WD[r.WKST]!==undefined?ICS_WD[r.WKST]:1,off=w=>(w-wk+7)%7;
+      const ws0=addDays(S0,-off(S0.getDay())),days=(byday.length?byday.map(b=>b.w):[S0.getDay()]).sort((a,b)=>off(a)-off(b));
+      const wsK=addDays(ws0,7*intv*k);if(wsK>=we)break;
+      for(const w of days){if(!go)break;push(addDays(wsK,off(w)))}
+    }else if(freq==='MONTHLY'){
+      const t=new Date(S0.getFullYear(),S0.getMonth()+k*intv,1);if(t>=we)break;
+      for(const d of icsMonthDays(t.getFullYear(),t.getMonth(),bymd,byday,ds)){if(!go)break;push(new Date(t.getFullYear(),t.getMonth(),d))}
+    }else{
+      const y=S0.getFullYear()+k*intv;if(new Date(y,0,1)>=we)break;
+      const mos=(bymo.length?bymo.map(x=>x-1):[S0.getMonth()]).sort((a,b)=>a-b);
+      for(const mo of mos){for(const d of icsMonthDays(y,mo,bymd,byday,ds)){if(!go)break;push(new Date(y,mo,d))}}
+    }
+  }
+  return out;
+}
+function parseICS(text){
+  const today=new Date();today.setHours(0,0,0,0);
+  const ws=today,we=addDays(today,ICS_DAYS),inWin=d=>d>=ws&&d<we;
+  const lines=String(text).replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');
+  const vevs=[];let cur=null;
+  for(const ln of lines){
+    if(/^BEGIN:VEVENT/i.test(ln))cur=[];
+    else if(/^END:VEVENT/i.test(ln)){if(cur)vevs.push(cur);cur=null}
+    else if(cur)cur.push(ln);
+  }
+  const evs=vevs.map(icsProps).filter(P=>P.DTSTART&&!(P.STATUS&&/CANCELLED/i.test(P.STATUS[0].value)));
+  const cancelled=vevs.map(icsProps).filter(P=>P.STATUS&&/CANCELLED/i.test(P.STATUS[0].value));
+  const res={events:[],spans:[],unsup:0};
+  // 繰り返しの1回分だけ変更・取消された日は、元の繰り返しから除く
+  const overridden={};
+  const addOv=P=>{if(P['RECURRENCE-ID']&&P.UID){const w=icsWhen(P['RECURRENCE-ID'][0].value,P['RECURRENCE-ID'][0].params);if(w)(overridden[P.UID[0].value]=overridden[P.UID[0].value]||new Set()).add(icsKey(w))}};
+  evs.forEach(addOv);cancelled.forEach(addOv);
+  const title=P=>{const t=icsUnesc(P.SUMMARY?P.SUMMARY[0].value:'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,60);return t||'(タイトルなし)'};
+  const addTimed=(g,tt,S,E)=>{
+    if(!(E>S))E=new Date(S.getTime()+36e5);
+    let day=new Date(S.getFullYear(),S.getMonth(),S.getDate());
+    for(let n=0;n<40;n++){
+      const next=addDays(day,1),a=Math.round(S>day?(S-day)/6e4:0),b=Math.round(E<next?(E-day)/6e4:1440);
+      if(b>a&&inWin(day))res.events.push({gid:(g+(n?'#'+iso(day):'')).slice(0,200),title:tt,date:iso(day),start:a,end:b});
+      if(E<=next)break;day=next;
+    }
+  };
+  const addAll=(g,tt,from,to)=>{if(to>=ws&&from<we)res.spans.push({gid:g.slice(0,200),title:tt,from:iso(from),to:iso(to)})};
+  for(const P of evs){
+    const uid0=P.UID?P.UID[0].value:'';
+    const s0=icsWhen(P.DTSTART[0].value,P.DTSTART[0].params);if(!s0)continue;
+    let e0=P.DTEND?icsWhen(P.DTEND[0].value,P.DTEND[0].params):null,dur=null;
+    if(!e0&&P.DURATION)dur=icsDur(P.DURATION[0].value);
+    const tt=title(P);
+    if(s0.allDay){
+      const days0=e0?Math.max(1,Math.round((e0.date-s0.date)/864e5)):dur?Math.max(1,Math.round(dur/864e5)):1;
+      if(P['RECURRENCE-ID']){addAll(uid0+'|r'+icsKey(icsWhen(P['RECURRENCE-ID'][0].value,P['RECURRENCE-ID'][0].params)||s0),tt,s0.date,addDays(s0.date,days0-1));continue}
+      if(P.RRULE){
+        const occ=icsOccDates(s0.date,Object.fromEntries(P.RRULE[0].value.split(';').map(x=>x.split('=')).filter(x=>x.length===2).map(([k,v])=>[k.toUpperCase(),v])),addDays(ws,-days0),we);
+        if(occ===null){res.unsup++;addAll(uid0+'|'+iso(s0.date),tt,s0.date,addDays(s0.date,days0-1));continue}
+        const ex=new Set((P.EXDATE||[]).flatMap(x=>x.value.split(',').map(v=>{const w=icsWhen(v,x.params);return w?iso(w.date):null}).filter(Boolean)));
+        const ov=overridden[uid0]||new Set();
+        occ.forEach(d=>{const k=iso(d);if(ex.has(k)||ov.has(k))return;addAll(uid0+'|'+k,tt,d,addDays(d,days0-1))});
+        continue;
+      }
+      addAll(uid0+'|'+iso(s0.date),tt,s0.date,addDays(s0.date,days0-1));
+    }else{
+      const S=s0.date,ms=e0&&!e0.allDay?e0.date-S:(dur!=null?dur:36e5);
+      if(P['RECURRENCE-ID']){addTimed(uid0+'|r'+icsKey(icsWhen(P['RECURRENCE-ID'][0].value,P['RECURRENCE-ID'][0].params)||s0),tt,S,new Date(S.getTime()+ms));continue}
+      if(P.RRULE){
+        const S0=new Date(S.getFullYear(),S.getMonth(),S.getDate());
+        const occ=icsOccDates(S0,Object.fromEntries(P.RRULE[0].value.split(';').map(x=>x.split('=')).filter(x=>x.length===2).map(([k,v])=>[k.toUpperCase(),v])),addDays(ws,-2),we);
+        if(occ===null){res.unsup++;addTimed(uid0+'|'+icsKey(s0),tt,S,new Date(S.getTime()+ms));continue}
+        const ex=new Set((P.EXDATE||[]).flatMap(x=>x.value.split(',').map(v=>{const w=icsWhen(v,x.params);return w?icsKey(w):null}).filter(Boolean)));
+        const ov=overridden[uid0]||new Set();
+        occ.forEach(d=>{
+          const st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),S.getHours(),S.getMinutes()),k=iso(st)+'T'+pad(st.getHours())+pad(st.getMinutes());
+          if(ex.has(k)||ov.has(k))return;addTimed(uid0+'|'+k,tt,st,new Date(st.getTime()+ms));
+        });
+        continue;
+      }
+      addTimed(uid0+'|'+icsKey(s0),tt,S,new Date(S.getTime()+ms));
+    }
+  }
+  return res;
+}
+async function importGoogleICS(text){
+  if(!/BEGIN:VCALENDAR/i.test(text)){toast('Googleカレンダーの.icsではありません',false);return}
+  const r=parseICS(text),have=new Set([...S.events,...S.spans].map(x=>x.gid).filter(Boolean));
+  let ne=r.events.filter(x=>!have.has(x.gid)),ns=r.spans.filter(x=>!have.has(x.gid));
+  const skipped=r.events.length+r.spans.length-ne.length-ns.length;
+  const dup=new Set();ne=ne.filter(x=>!dup.has(x.gid)&&dup.add(x.gid));ns=ns.filter(x=>!dup.has(x.gid)&&dup.add(x.gid));
+  let over=false;
+  if(ne.length+ns.length>ICS_MAX){over=true;ne=ne.slice(0,ICS_MAX);ns=ns.slice(0,Math.max(0,ICS_MAX-ne.length))}
+  const total=ne.length+ns.length,t0=new Date();
+  const range=`${md(iso(t0))}〜${md(iso(addDays(t0,ICS_DAYS-1)))}`;
+  if(!total){toast(skipped?`新しい予定はありません(取り込み済み ${skipped}件)`:`${range} に予定がありません`,false);return}
+  const sub=`範囲: ${range}(今日から12週先まで)\n取り込み済み ${skipped}件はそのままにします。色はグレー、タイトルと日時だけです。`+(r.unsup?`\n対応していない繰り返し ${r.unsup}件は、最初の1回分だけ取り込みます。`:'')+(over?`\n多いため先頭の ${ICS_MAX}件だけにします。`:'');
+  if(!await askC({msg:`新規 ${total}件(予定 ${ne.length}・期間 ${ns.length})を取り込みます`,sub,ok:'取り込む',danger:false}))return;
+  snap();
+  ne.forEach(x=>S.events.push({id:uid(),title:x.title,cat:'gray',date:x.date,start:x.start,end:x.end,gid:x.gid}));
+  ns.forEach(x=>S.spans.push({id:uid(),title:x.title,cat:'gray',from:x.from,to:x.to,gid:x.gid}));
+  commit();renderMgrIfOpen();toast(`✓ ${total}件を取り込みました`);
 }
 function remindBackup(){
   if(S.events.length<5)return;
