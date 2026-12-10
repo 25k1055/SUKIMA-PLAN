@@ -27,7 +27,7 @@ function applyTheme(){
 applyTheme();
 /* ロックを設定している場合、パスコードを求める時間を過ぎていたら、読み込みの最初から中身を隠す（本体のロック画面が出るまでの間、中身が見えないように） */
 (function(){try{var c=JSON.parse(localStorage.getItem('uniplan_lock')||'null');if(!c)return;
-  var o=JSON.parse(localStorage.getItem('uniplan_lko')||'{}')||{},g=(o.gr===0||o.gr===60000||o.gr===300000)?o.gr:60000,la=+localStorage.getItem('uniplan_la')||0;
+  var o=JSON.parse(localStorage.getItem('uniplan_lko')||'{}')||{},g=(o.gr===0||o.gr===60000||o.gr===300000||o.gr===600000)?o.gr:60000,la=+localStorage.getItem('uniplan_la')||0;
   if(g===0||Date.now()-la>g)document.documentElement.classList.add('lkcv')}catch(e){}})();
 </script>
 <style>
@@ -231,8 +231,9 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .panel.sm{height:auto;max-height:90vh;max-height:90dvh}
 .rvt{font-size:36px;font-weight:800;color:var(--bw);text-align:center}
 .rvr{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:15px}
-.rvr .nm{flex:none;width:100px}
-.rvr .bar{flex:1;height:16px;background:rgba(var(--txc),.08);border-radius:8px;overflow:hidden}
+.rvr .nm{flex:none;width:9em;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:340px){.rvr{flex-wrap:wrap}.rvr .nm{flex:1;width:auto}.rvr .hv{margin-left:auto}.rvr .bar{order:3;flex-basis:100%}}
+.rvr .bar{flex:1;min-width:40px;height:16px;background:rgba(var(--txc),.08);border-radius:8px;overflow:hidden}
 .rvr .bar i{display:block;height:100%;background:var(--c);border-radius:8px;box-shadow:inset 0 0 0 1px rgba(var(--txc),.3)}
 .rvr .hv{flex:none;width:52px;text-align:right}
 .rvd{display:flex;gap:6px;align-items:flex-end;height:112px;margin-top:12px}
@@ -278,6 +279,7 @@ body.vm .vc.on{background:var(--sea);color:var(--tx);border-color:var(--sea)}
 body{padding-top:env(safe-area-inset-top)}
 @keyframes hbp{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px var(--hp,rgba(var(--goldc),.35))}}
 .sh b.lab{cursor:pointer}
+#recLabel{cursor:default}
 .hdl{flex:none;width:34px;height:30px;border:none;background:none;color:var(--bw);font-size:28px;line-height:1;padding:0 0 4px;opacity:.9}
 /* side panel */
 #sideBg{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .22s;z-index:60}
@@ -612,7 +614,7 @@ body.dyopen #dy{transform:none}
 .dyb.gap{border:1px dashed rgba(var(--goldc),.4);color:var(--mut);font-size:11px;z-index:0}
 .dyb.fnt{background:rgba(var(--txc),.07);border:1px solid rgba(var(--txc),.3);color:var(--mut);z-index:1;white-space:nowrap;text-overflow:ellipsis}
 .dyb.plan{background:var(--c);color:var(--t);box-shadow:inset 0 0 0 1px rgba(var(--goldc),.45);z-index:2}
-.dyb.ext{background:repeating-linear-gradient(135deg,var(--c),var(--c) 5px,rgba(255,255,255,.12) 5px,rgba(255,255,255,.12) 10px);color:var(--t);border-left:3px solid var(--gold);z-index:3}
+.dyb.ext{background:var(--c);color:var(--t);border-left:3px solid var(--gold);box-shadow:inset 0 0 0 1px rgba(var(--goldc),.45);z-index:3}
 .dyb.dia{border:1px solid var(--gold);color:var(--gold);background:var(--bg2);z-index:3;word-break:break-all}
 .dyb.dia b{font-weight:700}
 .dyb.ghost{border:2px dashed var(--gold);background:rgba(var(--goldc),.16);z-index:4;pointer-events:none}
@@ -644,8 +646,26 @@ body.dydrag #dyList{overflow-y:hidden}
 /* v18 ToDo連動の予定(振り返り) */
 .rvi.lk{cursor:default}
 .rvi .lkb{flex:none;font-size:10px;padding:1px 6px;border:1px solid var(--rule);border-radius:3px;color:var(--mut)}
+/* v25 設定のグループ */
+.mg{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:rgba(var(--txc),.03)}
+.mg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:48px;cursor:pointer}
+.mg>summary::-webkit-details-marker{display:none}
+.mg>summary b{color:var(--bw);font-size:15px;white-space:nowrap}
+.mg>summary small{flex:1;min-width:0;text-align:right;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg>summary .mga{flex:none;width:8px;height:8px;margin-left:4px;border-right:2px solid var(--bw);border-bottom:2px solid var(--bw);transform:rotate(-45deg);transition:transform .15s}
+.mg[open]>summary .mga{transform:rotate(45deg)}
+.mg[open]>summary{border-bottom:1px solid var(--line)}
+.mg .mgb{padding:4px 12px 12px}
+.mg .mgb .sech{margin-top:16px}
+.mg .mgb .lbl{margin-top:12px}
+.cnr{display:flex;align-items:center;gap:8px;margin:6px 0}
+.cnr .cdot{margin:0}
+.cnr .cnl{flex:none;width:96px;font-size:13px}
+.cnr .cnl small{display:block;font-size:10px;color:var(--mut)}
+.cnr .cnin{flex:1;min-width:0;padding:8px 10px;font-size:16px}
 /* v20 ロックのカバー（画面を閉じた瞬間・起動直後に中身を隠す） */
-#lkCv{display:none;position:fixed;inset:0;z-index:500;background:var(--bg);color:var(--tx);align-items:center;justify-content:center;font-size:18px;letter-spacing:.08em}
+#lkCv{display:none;position:fixed;inset:0;z-index:500;background:#000;color:#deb887;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-size:18px;letter-spacing:.08em}
+#lkCv img{border-radius:22px}
 html.lkcv #lkCv{display:flex}
 /* v20 アプリ専用の確認画面（標準のconfirmの代わり。ロック画面より前面） */
 #cf{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -670,7 +690,7 @@ body.pc #mgr .panel{max-width:none;width:100%;height:100%;border:none;border-rad
 </style>
 </head>
 <body>
-<div id="lkCv" aria-hidden="true"><b>Agenda &amp; Acta</b></div>
+<div id="lkCv" aria-hidden="true"><img src="icon-192.png" alt="" width="96" height="96"><b>Agenda &amp; Acta</b></div>
 
 <div id="vbar" class="vbar hide"></div>
 
@@ -678,9 +698,7 @@ body.pc #mgr .panel{max-width:none;width:100%;height:100%;border:none;border-rad
   <!-- ⓪ 記録（習慣・週の達成度・その日の振り返り） -->
   <section class="sec" id="sR">
     <div class="sh">
-      <button class="btn sm" id="rPrev" aria-label="前の日">◀</button>
-      <b id="recLabel" class="lab"></b>
-      <button class="btn sm" id="rNext" aria-label="次の日">▶</button>
+      <b id="recLabel" class="lab">Agenda &amp; Acta</b>
       <span class="sp"></span>
       <button class="hdl" data-side="rec" aria-label="メニューを開く">‹</button>
       <button class="addb" data-add="event" aria-label="予定を追加">＋</button>
@@ -836,7 +854,7 @@ body.pc #mgr .panel{max-width:none;width:100%;height:100%;border:none;border-rad
 <div id="lock"><div class="lkt" id="lkT"></div><div class="lkdt" id="lkDt"></div><div class="lki" id="lkI"></div><div class="lkd" id="lkD"><i></i><i></i><i></i></div><div class="lkm" id="lkM"></div>
   <div class="lkp" id="lkP"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><span></span><button type="button" data-k="0">0</button><button type="button" data-k="b" aria-label="1文字消す">⌫</button></div>
   <button class="lkf" id="lkB" hidden>バックアップを保存</button><button class="lkf" id="lkF" hidden>パスコードを忘れた場合</button><button class="lkf" id="lkC" hidden>やめる</button></div>
-<script>try{var __c=localStorage.getItem('uniplan_lock'),__a=+localStorage.getItem('uniplan_la')||0;if(__c&&Date.now()-__a>300000)document.getElementById('lock').style.display='flex'}catch(e){}</script>
+<script>try{var __c=localStorage.getItem('uniplan_lock'),__a=+localStorage.getItem('uniplan_la')||0,__o=JSON.parse(localStorage.getItem('uniplan_lko')||'{}')||{},__g=(__o.gr===0||__o.gr===60000||__o.gr===300000||__o.gr===600000)?__o.gr:60000;if(__c&&(__g===0||Date.now()-__a>__g))document.getElementById('lock').style.display='flex'}catch(e){}</script>
 <script>
 (()=>{
 'use strict';
@@ -849,6 +867,9 @@ const DOWCH='日月火水木金土';
 const CATS={orange:{n:'橙'},brown:{n:'茶'},navy:{n:'紺'},blue:{n:'青'},gray:{n:'グレー'}};
 /* v23: 橙=定型の予定 / 茶=ToDoから作った予定 / グレー・青・紺=自分で追加する予定 */
 const USER_CATS=['gray','blue','navy'];
+/* v25 色ごとの分類名(手入力・最大8文字)。未入力の色は色名のまま */
+const CAT_NAME_MAX=8;
+const catName=k=>(S&&S.catNames&&S.catNames[k])||CATS[k].n;
 /* 廃止した色は近い色へ自動で変える */
 const OLD_CAT={beige:'gray',yellow:'blue',wisteria:'navy'};
 /* v11 以前のラベル(授業・バイトなど)は、近い色へ自動で変える */
@@ -878,7 +899,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const md=k=>{const d=parseISO(k);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
 
 /* ================= データ ================= */
-function defaults(){return{ver:3,events:[],spans:[],habitLog:[],templates:[],todos:[],skips:[],members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},diary:[],todoKeep:2}}
+function defaults(){return{ver:3,events:[],spans:[],habitLog:[],templates:[],todos:[],skips:[],members:[],me:{id:'',name:'',mode:'busy',weeks:4},fr:{days:[0,1,2,3,4,5,6],from:540,to:1260,len:60,weeks:2,ids:null},lastBackup:0,remind:'',habits:[],reviews:{},diary:[],todoKeep:2,catNames:{}}}
 /* v2 への移行: 時間割(1〜10限)の廃止・旧「実施の記録」を新しい振り返りへ */
 function migrateV2(o){
   const tk=todayK(),ttIds=new Set((o.templates||[]).filter(t=>t.tt).map(t=>t.id));
@@ -932,6 +953,7 @@ function fixS(o){
   if(!Array.isArray(o.habitLog))o.habitLog=[];
   if(!o.reviews||typeof o.reviews!=='object')o.reviews={};
   if(![1,2,3].includes(o.todoKeep))o.todoKeep=2;
+  {const cn={};if(o.catNames&&typeof o.catNames==='object'&&!Array.isArray(o.catNames))Object.keys(CATS).forEach(k=>{const v=o.catNames[k];if(typeof v==='string'){const t=Array.from(v.replace(/[\r\n]/g,' ').trim()).slice(0,CAT_NAME_MAX).join('');if(t)cn[k]=t}});o.catNames=cn}
   sanitizeS(o);
   if((o.ver||1)<2)migrateV2(o);
   // 習慣の枠の色は「1つ目・2つ目・3つ目」で決まる。まだ番号がないものには順に振る
@@ -1070,7 +1092,6 @@ function saveMemo(id,v){
 function toggleExp(id,k){
   blurMemo();EXP=EXP===id?null:id;
   if(k!==sel)setSel(k,{scroll:false});else{renderWeek();renderDay()}
-  if(EXP)goPair([...secs].indexOf($('#s2')));   // メモを開いたら「日」を上側に(キーボードで隠れにくくする)
 }
 function evAction(box,b){
   const id=box.dataset.id,act=b.dataset.xa,e=S.events.find(x=>x.id===id);
@@ -1752,23 +1773,41 @@ async function deleteTemplate(id){
 }
 
 /* ================= 定型・設定 ================= */
-function renderMgr(){
+/* v25 設定画面: 項目ごとにグループ分け(タップで開閉)。開いている状態は、再描画しても保つ */
+const MGO=new Set(['look']);
+const mgGrp=(id,title,sub,body)=>`<details class="mg" data-g="${id}"${MGO.has(id)?' open':''}><summary><b>${title}</b>${sub?`<small>${sub}</small>`:''}<i class="mga"></i></summary><div class="mgb">${body}</div></details>`;
+const CAT_NOTE={orange:'（定型の予定）',brown:'（ToDoから作った予定）'};
+function mgrLook(){
   const tpf=themePref();
-  let h=`${installEv?'<div class="chips"><button class="btn" id="mgrInst">アプリを追加</button></div>':''}<div class="sech">配色</div>`+
-    `<div class="chips">${[['auto','自動'],['am','朝(ベージュ)'],['pm','昼(ラベンダー)'],['night','夜(黒)']].map(([v,l])=>`<button class="chip${tpf===v?' on':''}" data-th="${v}">${l}</button>`).join('')}</div>`+
-    `<div class="hint">${tpf==='auto'?'時間帯で自動で切り替わります(朝6時・昼12時・夜18時)。上から選ぶと、その配色に固定されます。':'選んだ配色に固定しています。「自動」で時間帯の切り替えに戻ります。'}この設定はこの端末だけに保存されます。</div><div class="sech">定型</div>`;
+  return `<div class="lbl">配色</div><div class="chips">${[['auto','自動'],['am','朝(ベージュ)'],['pm','昼(ラベンダー)'],['night','夜(黒)']].map(([v,l])=>`<button class="chip${tpf===v?' on':''}" data-th="${v}">${l}</button>`).join('')}</div>`+
+    `<div class="hint">${tpf==='auto'?'時間帯で自動で切り替わります(朝6時・昼12時・夜18時)。上から選ぶと、その配色に固定されます。':'選んだ配色に固定しています。「自動」で時間帯の切り替えに戻ります。'}この設定はこの端末だけに保存されます。</div>`+
+    `<div class="lbl">色の名前（${CAT_NAME_MAX}文字まで）</div><div class="hint">予定の色ごとに、好きな名前を付けられます。振り返りの「週の達成度」に表示されます。空欄のときは色の名前のままです。</div>`+
+    Object.keys(CATS).map(k=>`<label class="cnr"><i class="cdot c-${k}"></i><span class="cnl">${CATS[k].n}<small>${CAT_NOTE[k]||''}</small></span><input class="in cnin" type="text" data-cn="${k}" maxlength="${CAT_NAME_MAX}" autocomplete="off" placeholder="${CATS[k].n}" value="${esc((S.catNames&&S.catNames[k])||'')}"></label>`).join('');
+}
+function mgrTpl(){
+  let h='';
   for(const t of S.templates){
     const per=(t.from||t.to)?` ・ ${t.from?md(t.from):'…'}〜${t.to?md(t.to):'…'}`:'';
     h+=`<div class="trow" data-id="${t.id}"><div class="ti"><b>${esc(t.title)}</b><span><i class="cdot c-${t.cat}"></i>${t.days.map(d=>WD[d]).join('')} ${fmtT(t.start)}–${fmtT(t.end)}${per}</span></div>`+
       `<div class="bt"><button class="btn sm pri" data-a="wk">今週</button><button class="btn sm pri" data-a="mo">今月</button><button class="btn sm" data-a="16">16週</button>`+
       `<button class="btn sm" data-a="ed">編集</button><button class="btn sm warn" data-a="del">削除</button></div></div>`;
   }
-  h+=`<div style="margin-top:8px"><button class="btn pri" id="mgrAdd">＋ 定型</button></div>`;
-  h+=mgrExtra();
-  h+=`<div class="sech">データ</div>`+
-    `<div class="chips"><button class="btn" id="expS">共有</button><button class="btn" id="exp">保存</button><button class="btn" id="ics">.ics</button><button class="btn" id="impB">読込</button><button class="btn warn" id="rst">初期化</button></div><div class="hint">共有: Google Drive・iCloud・LINE などへ保存　保存: ダウンロード　.ics: Googleカレンダー等に読み込める形式　読込: バックアップを読み込む</div>`;
-  h+=`<div class="chips"><button class="btn" id="gcB">Googleカレンダーから読込(.ics)</button></div><div class="hint">パソコンでGoogleカレンダーから書き出した.icsを選ぶと、今日から12週先までの予定を取り込みます(グレー・タイトルと日時だけ)。ZIPは展開してください。取り込んだ予定は.icsの書き出しに含めません。</div>`;
-  h+=`<div class="sech">Googleから引っ越す</div><div class="hint" style="line-height:1.7">1. パソコンでGoogleカレンダーを開き、設定 → インポート／エクスポート → 「エクスポート」で書き出す(ZIPができます)<br>2. ZIPを展開して、中の.icsファイルを取り出す<br>3. A&Aの「Googleカレンダーから読込(.ics)」でその.icsを選ぶ<br>※ 今日から12週先までの予定が、グレーで入ります(タイトルと日時だけ)。<br>※ 端末を変えるとき: 古い端末で「保存」→ 新しい端末のA&Aで「読込」。</div>`;
+  return h+`<div style="margin-top:8px"><button class="btn pri" id="mgrAdd">＋ 定型</button></div>`;
+}
+function mgrData(){
+  return `<div class="chips"><button class="btn" id="expS">共有</button><button class="btn" id="exp">保存</button><button class="btn" id="ics">.ics</button><button class="btn" id="impB">読込</button><button class="btn warn" id="rst">初期化</button></div><div class="hint">共有: Google Drive・iCloud・LINE などへ保存　保存: ダウンロード　.ics: Googleカレンダー等に読み込める形式　読込: バックアップを読み込む</div>`+
+    `<div class="sech">Googleカレンダーから読込</div><div class="chips"><button class="btn" id="gcB">Googleカレンダーから読込(.ics)</button></div><div class="hint">パソコンでGoogleカレンダーから書き出した.icsを選ぶと、今日から12週先までの予定を取り込みます(グレー・タイトルと日時だけ)。ZIPは展開してください。取り込んだ予定は.icsの書き出しに含めません。</div>`+
+    `<div class="sech">Googleから引っ越す</div><div class="hint" style="line-height:1.7">1. パソコンでGoogleカレンダーを開き、設定 → インポート／エクスポート → 「エクスポート」で書き出す(ZIPができます)<br>2. ZIPを展開して、中の.icsファイルを取り出す<br>3. A&Aの「Googleカレンダーから読込(.ics)」でその.icsを選ぶ<br>※ 今日から12週先までの予定が、グレーで入ります(タイトルと日時だけ)。<br>※ 端末を変えるとき: 古い端末で「保存」→ 新しい端末のA&Aで「読込」。</div>`;
+}
+function renderMgr(){
+  const x=mgrExtra();
+  let h=installEv?'<div class="chips" style="margin-bottom:8px"><button class="btn" id="mgrInst">アプリを追加</button></div>':'';
+  h+=mgGrp('look','見た目・色','配色・色の名前',mgrLook())+
+     mgGrp('tpl','定型',S.templates.length+'件',mgrTpl())+
+     mgGrp('lock','ロック',lkGet()?'オン':'オフ',x.lock)+
+     mgGrp('habit','習慣',`${S.habits.length}/${HB_MAX}`,x.habit)+
+     mgGrp('todo','ToDo','期限から'+S.todoKeep+'週間後に削除',x.todo)+
+     mgGrp('data','データ・引っ越し','保存・読込・Google',mgrData());
   const mb=$('#mgrBody'),st=mb.scrollTop;mb.innerHTML=h;mb.scrollTop=st;
 }
 function renderMgrIfOpen(){if(isPC()||!$('#mgr').classList.contains('hide'))renderMgr()}
@@ -1840,7 +1879,7 @@ window.addEventListener('orientationchange',()=>setTimeout(layout,200));
 // 「＋」ボタン: ToDo画面ではToDo、それ以外は予定を追加
 document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||viewAs!=='me')return;openSheet({mode:b.dataset.add==='todo'?'todo':'event'})});
 function goToday(){setSel(todayK());goMonth(idxOfDate(new Date()),true)}
-['#recLabel','#monLabel','#weekLabel','#dayLabel'].forEach(id=>$(id).addEventListener('click',goToday));
+['#monLabel','#weekLabel','#dayLabel'].forEach(id=>$(id).addEventListener('click',goToday));
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(!$('#clk').classList.contains('hide')){closeClock();return}
@@ -1852,7 +1891,7 @@ document.addEventListener('keydown',e=>{
 function renderAll(){renderMonth();renderWeek();renderDay();renderTodo();renderFreeBox();renderHabits();renderRecord();if(document.body.classList.contains('dyopen'))dyRender()}
 let lastR=Date.now();
 /* ================= パスコードロック（3桁・端末内のみ） ================= */
-const APP_NAME='Agenda & Acta',LOCK_KEY='uniplan_lock',LA_KEY='uniplan_la',LKO_KEY='uniplan_lko',LK_GR=[0,60000,300000],LOCK_MAX=5,LOCK_WAIT=30*60000;
+const APP_NAME='Agenda & Acta',LOCK_KEY='uniplan_lock',LA_KEY='uniplan_la',LKO_KEY='uniplan_lko',LK_GR=[0,60000,300000,600000],LOCK_MAX=5,LOCK_WAIT=30*60000;
 const lkGet=()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'null')}catch(_){return null}};
 const lkPut=c=>{try{c?localStorage.setItem(LOCK_KEY,JSON.stringify(c)):localStorage.removeItem(LOCK_KEY)}catch(_){}};
 const lkSeen=()=>{try{localStorage.setItem(LA_KEY,String(Date.now()))}catch(_){}};
@@ -1943,6 +1982,9 @@ function lkReturn(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lkLeave();else lkReturn()});
 window.addEventListener('pagehide',lkLeave);
+window.addEventListener('blur',lkLeave);
+document.addEventListener('freeze',lkLeave);
+window.addEventListener('focus',()=>{if(!document.hidden&&!LK)lkCoverOff()});   // 外した後に戻っただけ(ロック不要)なら、カバーだけ外す。ロックの判定は表示の切り替え時に行う
 window.addEventListener('pageshow',e=>{if(e.persisted)lkReturn()});
 (function lockBoot(){
   const c=lkGet();if(!c){$('#lock').style.display='none';lkCoverOff();return}
@@ -2088,7 +2130,7 @@ function weekHTML(ws){
   const max=Math.max(1,...Object.values(st.byPlan));
   Object.keys(CATS).forEach(k=>{
     const pl=st.byPlan[k]||0,ac=st.byAct[k]||0;if(!pl)return;
-    h+=`<div class="rvr"><i class="cdot c-${k}"></i><div class="bar c-${k}"><u style="width:${pl/max*100}%"></u><i style="width:${ac/max*100}%"></i></div><span class="hv">${fh(ac)} / ${fh(pl)}</span></div>`;
+    h+=`<div class="rvr"><i class="cdot c-${k}"></i><span class="nm">${esc(catName(k))}</span><div class="bar c-${k}"><u style="width:${pl/max*100}%"></u><i style="width:${ac/max*100}%"></i></div><span class="hv">${fh(ac)} / ${fh(pl)}</span></div>`;
   });
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0),dmax=Math.max(1,...st.day.map(sum));
   h+=`<div class="rvd">`+st.day.map((o,i)=>{
@@ -2117,10 +2159,9 @@ function recSync(){
 }
 function renderRecord(){
   const lab=$('#recLabel');if(!lab)return;
-  lab.textContent=md(sel)+(sel===todayK()?' 今日':'');
   if(viewAs!=='me')return;
   const ws=weekStart(parseISO(sel)),we=addDays(ws,6);
-  const wk=`<div class="rch"><button type="button" class="rcn" data-wk="-1" aria-label="前の週">‹</button><b>週の達成度　${ws.getMonth()+1}/${ws.getDate()} – ${we.getMonth()+1}/${we.getDate()}</b><button type="button" class="rcn" data-wk="1" aria-label="次の週">›</button></div>`+weekHTML(ws);
+  const wk=`<div class="rch"><b>週の達成度　${ws.getMonth()+1}/${ws.getDate()} – ${we.getMonth()+1}/${we.getDate()}</b></div>`+weekHTML(ws);
   const ev=recSync(),n=ev.length,c=ev.filter(e=>RCD.marks[e.id]).length,reviewed=!!S.reviews[sel];
   const dy=`<div class="rch"><b>${md(sel)}${sel===todayK()?' 今日':''}の振り返り</b><span class="rcs">${n?`${c} / ${n} 達成`:''}</span></div>`+
     (n?ev.map(e=>{const lk=todoOfEv(e);return `<button type="button" class="rvi c-${e.cat}${RCD.marks[e.id]?' on':''}${lk?' lk':''}" data-id="${e.id}"${lk?' data-lk="1"':''}><span class="k"></span><span class="t"><b>${esc(e.title)}</b><small>${fmtT(e.start)}–${fmtT(e.end)}</small></span>${lk?'<span class="lkb">ToDo</span>':''}</button>`}).join('')+
@@ -2140,7 +2181,6 @@ function recRegister(){
 }
 $('#recScroll').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||viewAs!=='me')return;
-  if(b.dataset.wk){setSel(iso(addDays(parseISO(sel),7*+b.dataset.wk)),{scroll:false});return}
   if(b.classList.contains('rvi')){
     if(b.dataset.lk){toast('ToDoの完了に連動します。ToDo画面でチェックしてください',false);return}
     RCD.marks[b.dataset.id]=!RCD.marks[b.dataset.id];
@@ -2150,8 +2190,6 @@ $('#recScroll').addEventListener('click',e=>{
   if(b.id==='recAll'){recEvents().forEach(x=>{if(!todoOfEv(x))RCD.marks[x.id]=true});recLast.d='';renderRecord();return}
   if(b.id==='recOk')recRegister();
 });
-$('#rPrev').onclick=()=>setSel(iso(addDays(parseISO(sel),-1)));
-$('#rNext').onclick=()=>setSel(iso(addDays(parseISO(sel),1)));
 
 /* ================= アプリ化（PWA） ================= */
 let installEv=null;
@@ -2770,20 +2808,18 @@ $('#hb').addEventListener('click',e=>{if(e.target.id==='hb')closeHabit()});
 
 /* ================= 設定パネルの追加項目（ロック・習慣・ToDo自動削除） ================= */
 function mgrExtra(){
-  let h='';
   const lg=lkGrace();
-  h+=`<div class="sech">ロック</div>`+(lkGet()?`<div class="hint">パスコード: オン（3桁）。</div>`+
-    `<div class="lbl">もう一度パスコードを求めるまでの時間</div><div class="chips">${[[0,'すぐ'],[60000,'1分'],[300000,'5分']].map(([v,l])=>`<button class="chip${lg===v?' on':''}" data-lg="${v}">${l}</button>`).join('')}</div>`+
+  const lock=(lkGet()?`<div class="hint">パスコード: オン（3桁）。</div>`+
+    `<div class="lbl">もう一度パスコードを求めるまでの時間</div><div class="chips">${[[0,'すぐ'],[60000,'1分'],[300000,'5分'],[600000,'10分']].map(([v,l])=>`<button class="chip${lg===v?' on':''}" data-lg="${v}">${l}</button>`).join('')}</div>`+
     `<div class="hint">アプリを閉じてから、この時間がたつと、開いたときにパスコードを求めます。</div>`+
     `<label class="sw"><input type="checkbox" id="lkTt" ${lkTitles()?'checked':''}>ロック画面に今日の予定名を表示</label>`+
     `<div class="hint">オフのときは「今日の予定 ○件」だけを表示します。</div>`+
     `<div class="chips"><button class="btn" id="lkChg">変更</button><button class="btn warn" id="lkOff">解除</button></div>`:`<div class="hint">端末を他の人に見られても、予定を開けないようにします（3桁の数字）。</div><div class="chips"><button class="btn pri" id="lkSet">パスコードを設定</button></div>`);
-  h+=`<div class="sech">習慣（最大${HB_MAX}つ）</div>`+
-    hbSorted().map(x=>`<div class="trow" style="${hbStyle(x)}"><div class="ti"><b style="color:var(--ht)">${esc(x.name)}</b><span>連続 ${hbStreak(x)}日${x.goal?`（目標${x.goal}日${x.achieved?' 達成':''}）`:''} ・ 累計 ${Object.keys(x.done).length}日</span></div><div class="bt"><button class="btn sm" data-hbe="${x.id}">編集</button></div></div>`).join('')+
+  const habit=hbSorted().map(x=>`<div class="trow" style="${hbStyle(x)}"><div class="ti"><b style="color:var(--ht)">${esc(x.name)}</b><span>連続 ${hbStreak(x)}日${x.goal?`（目標${x.goal}日${x.achieved?' 達成':''}）`:''} ・ 累計 ${Object.keys(x.done).length}日</span></div><div class="bt"><button class="btn sm" data-hbe="${x.id}">編集</button></div></div>`).join('')+
     `<div style="margin-top:6px"><button class="btn" id="hbList">習慣の設定・編集（${S.habits.length}/${HB_MAX}）</button></div>`;
-  h+=`<div class="sech">ToDoの自動削除</div><div class="chips">${[1,2,3].map(w=>`<button class="chip${S.todoKeep===w?' on':''}" data-tk="${w}">期限から${w}週間後</button>`).join('')}</div>`+
+  const todo=`<div class="lbl">自動削除</div><div class="chips">${[1,2,3].map(w=>`<button class="chip${S.todoKeep===w?' on':''}" data-tk="${w}">期限から${w}週間後</button>`).join('')}</div>`+
     `<div class="hint">期限を過ぎて${S.todoKeep}週間たったToDoは自動で削除され、元に戻せません（期限なしのToDoは対象外）。</div>`;
-  return h;
+  return{lock,habit,todo};
 }
 function mgrClick(b){
   const d=b.dataset;
@@ -2801,6 +2837,18 @@ function mgrChange(e){
   const t=e.target;
   if(t.id==='lkTt'){lkOptPut({tt:t.checked})}
 }
+/* v25 色の名前の入力と、グループの開閉 */
+function saveCatName(t){
+  const k=t.dataset.cn;if(!k||!has_(CATS,k))return;
+  const v=Array.from(t.value.replace(/[\r\n]/g,' ').trim()).slice(0,CAT_NAME_MAX).join('');
+  if(!S.catNames||typeof S.catNames!=='object')S.catNames={};
+  if(v)S.catNames[k]=v;else delete S.catNames[k];
+  save();recLast.w='';renderRecord();
+}
+$('#mgrBody').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.cn&&!e.isComposing)saveCatName(t)});
+$('#mgrBody').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cn)saveCatName(t)});
+$('#mgrBody').addEventListener('compositionend',e=>{const t=e.target;if(t.dataset&&t.dataset.cn)saveCatName(t)});
+$('#mgrBody').addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('mg')){d.open?MGO.add(d.dataset.g):MGO.delete(d.dataset.g)}},true);
 
 /* ================= 音声入力（話した日時を自動で振り分け） ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
