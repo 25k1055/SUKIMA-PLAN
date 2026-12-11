@@ -62,12 +62,13 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 .sh b{color:var(--bw);font-size:15px;white-space:nowrap}
 .sh .note{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* category colors（予定のカラータブ・5色。橙=定型 / 茶=ToDo / グレー・青・紺=自分で追加する予定） */
+/* category colors（予定のカラータブ・6色。橙=定型 / 茶=ToDo / グレー・青・紺・深緑=自分で追加する予定） */
 .c-orange{--c:#b85c22;--t:#fffafa}
 .c-brown{--c:#a67c52;--t:#000}
 .c-navy{--c:#191970;--t:#fffafa}
 .c-blue{--c:#4b4bb5;--t:#fffafa}
 .c-gray{--c:#3a3a3a;--t:#fffafa}
+.c-green{--c:#2f5d44;--t:#fffafa}
 .mb,.ev,.db{box-shadow:inset 0 0 0 1px rgba(var(--txc),.22)}
 
 /* ===== month ===== */
@@ -104,7 +105,7 @@ input,select{font:inherit;color:var(--tx);color-scheme:dark}
 #dayInner{position:relative;min-height:100%}
 .hrow{position:sticky;top:0;height:22px;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
 .hh{position:absolute;top:0;height:22px;line-height:22px;font-size:11px;color:var(--bw);padding-left:4px;border-left:1px solid var(--line)}
-.track{position:relative;min-height:150px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:var(--hw) 100%;cursor:copy}
+.track{position:relative;min-height:150px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:var(--hw) 100%}
 .db{position:absolute;border-radius:7px;padding:3px 6px;overflow:hidden;background:var(--c);color:var(--t);cursor:pointer;display:flex;flex-direction:column;justify-content:center}
 .db b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .db small{font-size:10px;opacity:.85;white-space:nowrap}
@@ -512,6 +513,7 @@ body.vm .vc.on{color:var(--tx);border-color:var(--sea);box-shadow:inset 0 0 0 1p
 .c-navy{--c:#222a63;--t:var(--tx)}
 .c-blue{--c:#475a93;--t:var(--tx)}
 .c-gray{--c:#3a3631;--t:var(--tx)}
+.c-green{--c:#2f5a44;--t:var(--tx)}
 .mb,.ev,.db,.spb{box-shadow:inset 0 0 0 1px rgba(var(--rimc),.5);font-weight:600}
 .mb.more{box-shadow:none;background:none}
 .cdot{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(var(--rimc),.5)}
@@ -544,11 +546,13 @@ html[data-theme=am] .c-brown{--c:#916548;--t:#fff5e8}
 html[data-theme=am] .c-navy{--c:#313470;--t:#f5ece0}
 html[data-theme=am] .c-blue{--c:#536699;--t:#f5ece0}
 html[data-theme=am] .c-gray{--c:#665a50;--t:#f5ece0}
+html[data-theme=am] .c-green{--c:#4a6f55;--t:#f5ece0}
 html[data-theme=pm] .c-orange{--c:#b0602c;--t:#fff6ee}
 html[data-theme=pm] .c-brown{--c:#8c6a55;--t:#fff6ee}
 html[data-theme=pm] .c-navy{--c:#2f3a78;--t:#f4f4fb}
 html[data-theme=pm] .c-blue{--c:#4f6bb0;--t:#f4f4fb}
 html[data-theme=pm] .c-gray{--c:#6b6f82;--t:#f4f4fb}
+html[data-theme=pm] .c-green{--c:#4a7a62;--t:#f4f4fb}
 html[data-theme=am] .sh b,html[data-theme=pm] .sh b{font-weight:700}
 .cell.sat .dn,.wcol.sat .wh{color:var(--gold)}
 html[data-theme=am] .btn.pri,html[data-theme=pm] .btn.pri{color:var(--gold)}
@@ -620,8 +624,6 @@ body.dyopen #dy{transform:none}
 .dyb.ghost{border:2px dashed var(--gold);background:rgba(var(--goldc),.16);z-index:4;pointer-events:none}
 .dyb.sel{outline:2px solid var(--gold);outline-offset:1px;z-index:5}
 /* v24 実際の時間の枠(濃い枠)を予定に重ねる。重なった予定は薄くして左に寄せ、濃い枠は右側に出す */
-.dyb.plan.thin{opacity:.4;padding-right:58%;white-space:nowrap;text-overflow:ellipsis}
-.dyb.ext.ov{left:44%}
 .dyb.dia,.dyb.ext,.dyb.plan{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* v24 長押しで動かせる状態(枠ごとの移動と、上下の端の調整) */
 .dyb.adj{overflow:visible;z-index:6;outline:2px solid var(--gold);outline-offset:1px;touch-action:none}
@@ -646,6 +648,9 @@ body.dydrag #dyList{overflow-y:hidden}
 /* v18 ToDo連動の予定(振り返り) */
 .rvi.lk{cursor:default}
 .rvi .lkb{flex:none;font-size:10px;padding:1px 6px;border:1px solid var(--rule);border-radius:3px;color:var(--mut)}
+/* v26 過去の日の予定は薄く(これから先の予定に目が行くように) */
+.cell.past .mb,.cell.past .spb.m,.wcol.past .ev,.wcol.past .spb.w{opacity:.5}
+
 /* v25 設定のグループ */
 .mg{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:rgba(var(--txc),.03)}
 .mg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:48px;cursor:pointer}
@@ -864,9 +869,9 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const WD=[...'日月火水木金土'];
 const DOWCH='日月火水木金土';
-const CATS={orange:{n:'橙'},brown:{n:'茶'},navy:{n:'紺'},blue:{n:'青'},gray:{n:'グレー'}};
+const CATS={orange:{n:'橙'},brown:{n:'茶'},navy:{n:'紺'},blue:{n:'青'},green:{n:'深緑'},gray:{n:'グレー'}};
 /* v23: 橙=定型の予定 / 茶=ToDoから作った予定 / グレー・青・紺=自分で追加する予定 */
-const USER_CATS=['gray','blue','navy'];
+const USER_CATS=['gray','blue','navy','green'];
 /* v25 色ごとの分類名(手入力・最大8文字)。未入力の色は色名のまま */
 const CAT_NAME_MAX=8;
 const catName=k=>(S&&S.catNames&&S.catNames[k])||CATS[k].n;
@@ -1050,9 +1055,9 @@ function renderMonth(){
       const d=addDays(st,c),k=iso(d);
       const ev=(map[k]||[]).sort((a,b)=>a.start-b.start),slots=spanSlots(k,SPL,LN);
       const sb=slots.map(x=>{if(!x)return'<div class="spb m z"></div>';const f=k===x.from||c%7===0;return`<div class="spb m c-${x.cat}${f?' b1':''}${k===x.to||c%7===6?' b2':''}">${f?esc(x.title):''}</div>`}).join('');
-      const cls=['cell',d.getMonth()!==m1.getMonth()?'oth':'',c%7===0?'sun':c%7===6?'sat':'',k===tk?'tdy':'',k===sel?'sel':''].join(' ');
+      const cls=['cell',d.getMonth()!==m1.getMonth()?'oth':'',c%7===0?'sun':c%7===6?'sat':'',k===tk?'tdy':'',k<tk?'past':'',k===sel?'sel':''].join(' ');
       h+=`<div class="${cls}" data-d="${k}"><span class="dn">${d.getDate()}</span>`+
-        sb+(()=>{const room=Math.max(1,4-slots.length),shown=ev.length>room?Math.max(0,room-1):ev.length;return ev.slice(0,shown).map(e=>`<div class="mb c-${e.cat}${okCls(e)}">${esc(e.title)}</div>`).join('')+(ev.length>shown?`<div class="mb more">＋${ev.length-shown}</div>`:'')})()+`</div>`;
+        sb+(()=>{const room=Math.max(1,Math.min(2,3-slots.length)),shown=ev.length>room?room:ev.length;return ev.slice(0,shown).map(e=>`<div class="mb c-${e.cat}${okCls(e)}">${esc(e.title)}</div>`).join('')+(ev.length>shown?`<div class="mb more">＋${ev.length-shown}</div>`:'')})()+`</div>`;
     }
     h+=`</div>`;
   }
@@ -1117,7 +1122,7 @@ function renderWeek(){
     const d=addDays(ws,i),k=iso(d);
     const sb=spanSlots(k,SPL,LN).map(x=>{if(!x)return'<div class="spb w z"></div>';const f=k===x.from||i===0;return`<div class="spb w c-${x.cat}${f?' b1':''}${k===x.to||i===6?' b2':''}" data-sp="${x.id}">${f?esc(x.title):''}</div>`}).join('');
     const ev=curEvents().filter(e=>e.date===k).sort((a,b)=>a.start-b.start||a.end-b.end);
-    h+=`<div class="wcol ${i===0?'sun':i===6?'sat':''} ${k===tk?'tdy':''} ${k===sel?'sel':''}" data-d="${k}">`+
+    h+=`<div class="wcol ${i===0?'sun':i===6?'sat':''} ${k===tk?'tdy':''} ${k<tk?'past':''} ${k===sel?'sel':''}" data-d="${k}">`+
       `<div class="wh" data-d="${k}">${WD[i]}<span class="n">${d.getDate()}</span></div>`+sb+
       (ev.length?ev.map(e=>`<div class="ev c-${e.cat}${okCls(e)}" data-id="${e.id}"><i>${fmtT(e.start)}–${fmtT(e.end)}</i><b>${esc(e.title)}${memoMark(e)}</b>${okBadge(e)}</div>`).join(''):'')+
       `</div>`;
@@ -1180,10 +1185,7 @@ $('#dayInner').addEventListener('click',e=>{
   if(CP&&viewAs==='me'){const tr1=$('#dayInner .track');if(tr1)pasteCopy(Math.round((e.clientX-tr1.getBoundingClientRect().left)/HW*4)*15);return}
   if(PL&&viewAs==='me'){const tr0=$('#dayInner .track');if(tr0){plTap(Math.round((e.clientX-tr0.getBoundingClientRect().left)/HW*4)*15)}return}
   const b=e.target.closest('.db');if(b){if(viewAs==='me')toggleExp(b.dataset.id,sel);return}
-  if(viewAs!=='me')return;const tr=e.target.closest('.track');if(!tr)return;
-  const x=e.clientX-tr.getBoundingClientRect().left;
-  const m=Math.min(1380,Math.max(0,Math.floor(x/HW*2)*30));
-  openSheet({mode:'event',date:sel,start:m,end:Math.min(m+60,1440)});
+  /* 予定の追加は「＋」ボタンだけ。時刻帯をタップしても追加画面は開かない(誤操作を防ぐ) */
 });
 $('#dPrev').onclick=()=>setSel(iso(addDays(parseISO(sel),-1)));
 $('#dNext').onclick=()=>setSel(iso(addDays(parseISO(sel),1)));
@@ -1774,7 +1776,7 @@ async function deleteTemplate(id){
 
 /* ================= 定型・設定 ================= */
 /* v25 設定画面: 項目ごとにグループ分け(タップで開閉)。開いている状態は、再描画しても保つ */
-const MGO=new Set(['look']);
+const MGO=new Set();
 const mgGrp=(id,title,sub,body)=>`<details class="mg" data-g="${id}"${MGO.has(id)?' open':''}><summary><b>${title}</b>${sub?`<small>${sub}</small>`:''}<i class="mga"></i></summary><div class="mgb">${body}</div></details>`;
 const CAT_NOTE={orange:'（定型の予定）',brown:'（ToDoから作った予定）'};
 function mgrLook(){
@@ -2124,8 +2126,7 @@ function weekHTML(ws){
   const st=weekStats(ws),pv=weekStats(addDays(ws,-7));
   const rate=st.elap?Math.round(st.actual/st.elap*100):null;
   const diff=st.actual-pv.actual,sk=streak();
-  let h=`<div class="rvt">${rate==null?'—':rate+'%'}</div>`+
-    `<div class="rvs">${st.total?`${st.done}/${st.total} 達成 ・ ${fh(st.actual)} / ${fh(st.elap)}${pv.elap?` ・ ${diff===0?'±0':(diff>0?'▲ ':'▼ ')+fh(Math.abs(diff))}`:''}`:'登録した振り返りはまだありません'}</div>`+
+  let h=`<div class="rvs">${st.total?`${st.done}/${st.total} 達成 ・ ${fh(st.actual)} / ${fh(st.elap)}${pv.elap?` ・ ${diff===0?'±0':(diff>0?'▲ ':'▼ ')+fh(Math.abs(diff))}`:''}`:'登録した振り返りはまだありません'}</div>`+
     `<div class="rvs">振り返り済み ${st.days}日${st.pending?` ・ <b style="color:var(--gold)">未登録 ${st.pending}日</b>`:''}${sk>=2?' ・ '+sk+'日連続':''}</div>`;
   const max=Math.max(1,...Object.values(st.byPlan));
   Object.keys(CATS).forEach(k=>{
@@ -2322,8 +2323,10 @@ function dyExts(k){
 /* ev付きの記録=その予定の「実際の時間」(濃い枠)。予定の時間そのものは書き換えない。
    予定のあとへ延びた分(旧「延長」)も同じ形で、始まりが予定の終わりと同じだけの特別な場合 */
 const dyOver=x=>x.s<x.ev.end&&x.e>x.ev.start;   // 濃い枠が予定の枠に重なっているか
+/* 実際の時間(濃い枠)と重なる予定は、元の時刻の枠を日記では描かない(予定そのものは書き換えない) */
+const dyPlans=k=>{const ex=dyExts(k);return dyDone(k).filter(e=>!ex.some(x=>x.ev.id===e.id&&dyOver(x)))};
 function dyBusy(k,ex){
-  return [...dyDone(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),...dyExts(k).filter(x=>x.d.id!==ex).map(x=>[x.s,x.e]),
+  return [...dyPlans(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),...dyExts(k).filter(x=>x.d.id!==ex).map(x=>[x.s,x.e]),
     ...dyEnts(k).filter(x=>x.id!==ex).map(x=>[x.start,x.end])].sort((a,b)=>a[0]-b[0]);
 }
 function dyFree(k,ex){
@@ -2335,7 +2338,7 @@ function dyFree(k,ex){
 /* 予定の「実際の時間」を置ける範囲: 前後のほかの予定・記録にぶつからない所まで(自分の予定の枠は含む) */
 function dyRange(k,ev,exId){
   const s0=Math.max(0,ev.start),e0=Math.min(1440,ev.end);
-  const others=[...dyDone(k).filter(e=>e.id!==ev.id).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),
+  const others=[...dyPlans(k).filter(e=>e.id!==ev.id).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),
     ...dyExts(k).filter(x=>x.d.id!==exId&&x.ev.id!==ev.id).map(x=>[x.s,x.e]),
     ...dyEnts(k).map(x=>[x.start,x.end])];
   let gs=0,ge=Math.max(e0,dyLimit(k));
@@ -2352,6 +2355,15 @@ function dyY(hh){
   return{cum,y:m=>m>=1440?cum[24]:cum[Math.floor(m/60)]+(m%60)/60*hh[Math.floor(m/60)],
     m:py=>{if(py<=0)return 0;for(let i=0;i<24;i++)if(py<cum[i+1])return i*60+(py-cum[i])/hh[i]*60;return 1439}};
 }
+/* 時間が重なる予定・未達成の予定は、上下に重ねず左右に並べる */
+function dyLanes(items){
+  const L=items.filter(it=>it.t==='p'||it.t==='f').sort((a,b)=>a.s-b.s||a.e-b.e);
+  let cl=[],end=-1;
+  L.forEach(it=>{if(it.s>=end)cl.push([]);cl[cl.length-1].push(it);end=Math.max(end,it.e)});
+  cl.forEach(g=>{const ends=[];g.forEach(it=>{let i=ends.findIndex(x=>x<=it.s);if(i<0){i=ends.length;ends.push(0)}ends[i]=it.e;it.ln=i});
+    g.forEach(it=>{it.nl=ends.length;if(it.nl>1)it.need=Math.max(it.need||0,36)})});
+}
+const dyLaneCss=it=>it.nl>1?`;left:calc(2px + (100% - 2px) * ${it.ln} / ${it.nl});right:auto;width:calc((100% - 2px) / ${it.nl} - 2px)`:'';
 function dyLayout(items){
   const avail=Math.max(0,($('#dyList').clientHeight||480)-16),base=2*Math.max(20,Math.floor(avail/24)),hh=Array(24).fill(base);
   for(let pass=0;pass<3;pass++)items.forEach(it=>{
@@ -2365,13 +2377,13 @@ function dyLayout(items){
 function dyTop(){
   const k=DY.date,tk=todayK(),ws=weekStart(parseISO(k));let h='<div class="dyw">';
   for(let i=0;i<7;i++){
-    const d=addDays(ws,i),dk=iso(d),pl=dyDone(dk),ex=dyExts(dk),di=dyEnts(dk);
+    const d=addDays(ws,i),dk=iso(d),pl=dyPlans(dk),ex=dyExts(dk),di=dyEnts(dk);
     const seg=(a,b,cls,cat)=>`<i class="${cls||''}${cat?' c-'+cat:''}" style="top:${(a/14.4).toFixed(2)}%;height:${((b-a)/14.4).toFixed(2)}%"></i>`;
     h+=`<button type="button" class="dyd${dk===k?' on':''}" data-k="${dk}"${dk>tk?' disabled':''}>${WD[d.getDay()]}<span class="dyc">${
       pl.map(e=>seg(Math.max(0,e.start),Math.min(1440,e.end),'',e.cat)).join('')+ex.map(x=>seg(x.s,x.e,'',x.ev.cat)).join('')+di.map(x=>seg(x.start,x.end,'g')).join('')}</span></button>`;
   }
-  const pl=dyDone(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]);
-  const pm=dyUnion([...pl,...dyExts(k).map(x=>[x.s,x.e])]),exm=pm-dyUnion(pl.slice()),dm=dyEnts(k).reduce((a,x)=>a+x.end-x.start,0);
+  const pl=dyPlans(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]),pl0=dyDone(k).map(e=>[Math.max(0,e.start),Math.min(1440,e.end)]);
+  const pm=dyUnion([...pl,...dyExts(k).map(x=>[x.s,x.e])]),exm=Math.max(0,pm-dyUnion(pl0.slice())),dm=dyEnts(k).reduce((a,x)=>a+x.end-x.start,0);
   h+=`</div>`;
   const sp=S.spans.filter(x=>x.from<=k&&k<=x.to);
   if(sp.length)h+=`<div class="dysp">${sp.map(x=>`<span class="c-${x.cat}">終日 ${esc(x.title)}</span>`).join('')}</div>`;
@@ -2386,14 +2398,15 @@ function dyRender(){
   $('#dyNext').disabled=k>=tk;
   dyTop();
   const items=[],edId=ed&&ed.id;
-  dyFaint(k).forEach(e=>items.push({t:'f',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e}));
+  dyFaint(k).forEach(e=>items.push({t:'f',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e,need:20}));
   const exs=dyExts(k).map(x=>{const me=edId&&x.d.id===edId&&ed.kind==='x',y=me?{...x,s:ed.s,e:ed.e}:x;return{...y,me,ov:dyOver(y)}});
   const thin=new Set(exs.filter(x=>x.ov).map(x=>x.ev.id));
-  dyDone(k).forEach(e=>items.push({t:'p',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e,need:20,thin:thin.has(e.id)}));
+  dyDone(k).forEach(e=>{if(thin.has(e.id))return;items.push({t:'p',s:Math.max(0,e.start),e:Math.min(1440,e.end),ev:e,need:20})});   // 実際の時間と重なる予定の元の枠は描かない
   exs.forEach(x=>items.push({t:'x',s:x.s,e:x.e,ev:x.ev,d:x.d,need:20,sel:x.me,ov:x.ov}));
   dyEnts(k).forEach(x=>{const me=edId&&x.id===edId;items.push({t:'d',s:me?ed.s:x.start,e:me?ed.e:x.end,d:x,need:Math.max(20,Math.ceil(x.text.length/13)*16+6),sel:me})});
   dyFree(k).forEach(g=>items.push({t:'g',s:g[0],e:g[1]}));
   if(ed&&!ed.id)items.push({t:'h',s:ed.s,e:ed.e});
+  dyLanes(items);
   const Y=dyLayout(items);DY.Y=Y;
   let h='';
   for(let i=0;i<=24;i++)h+=`<div class="dyl" style="top:${Y.cum[i].toFixed(1)}px"><i>${i}:00</i></div>`;
@@ -2406,8 +2419,8 @@ function dyRender(){
       const pos=cands.find(y=>!bl.some(([a,b])=>y<b&&y+LH>a));
       h+=`<div class="dyb gap" data-t="g" style="${st}${pos!=null&&pos>top+.5?`;padding-top:${(pos-top+2).toFixed(1)}px`:''}">${pos!=null?`＋ 空き（${dyDur(it.e-it.s)}）`:''}</div>`;
     }
-    else if(it.t==='f')h+=`<div class="dyb fnt" data-t="f" data-s="${it.s}" data-e="${it.e}" style="${st}">${esc(it.ev.title)}（${S.reviews[k]?'未達成':'未登録'}）${it.ev.todo?' ToDo':''}</div>`;
-    else if(it.t==='p')h+=`<div class="dyb plan c-${it.ev.cat}${it.thin?' thin':''}${sel}" data-t="p" data-ev="${it.ev.id}" style="${st}"><b>${esc(it.ev.title)}</b> ✓${tm}</div>`;
+    else if(it.t==='f')h+=`<div class="dyb fnt" data-t="f" data-s="${it.s}" data-e="${it.e}" style="${st}${dyLaneCss(it)}">${esc(it.ev.title)}（${S.reviews[k]?'未達成':'未登録'}）${it.ev.todo?' ToDo':''}</div>`;
+    else if(it.t==='p')h+=`<div class="dyb plan c-${it.ev.cat}${sel}" data-t="p" data-ev="${it.ev.id}" style="${st}${dyLaneCss(it)}"><b>${esc(it.ev.title)}</b> ✓${tm}</div>`;
     else if(it.t==='x')h+=`<div class="dyb ext c-${it.ev.cat}${it.ov?' ov':''}${sel}${DYM.id===it.d.id?' adj':''}" data-t="x" data-ev="${it.ev.id}" data-id="${it.d.id}" style="${st}"><b>${esc(it.ev.title)}</b> ${it.s>=it.ev.end?'延長':'実際'}${tm}${DYM.id===it.d.id?DYH:''}</div>`;
     else if(it.t==='d')h+=`<div class="dyb dia${sel}${DYM.id===it.d.id?' adj':''}" data-t="d" data-id="${it.d.id}" style="${st}"><b>${esc(it.d.text)}</b>${ht>=it.need+12?tm:''}${DYM.id===it.d.id?DYH:''}</div>`;
     else h+=`<div class="dyb ghost" style="${st}"></div>`;
@@ -2553,7 +2566,7 @@ function dyPlanLP(el){
   const n=document.createElement('div');
   n.className=`dyb ext c-${ev.cat} ov`;n.dataset.t='x';n.dataset.ev=ev.id;n.dataset.id=rec.id;n.style.cssText=el.style.cssText;
   n.innerHTML=`<b>${esc(ev.title)}</b> 実際${el.querySelector('small')?`<small>${fmtT(s)}–${fmtT(e)}</small>`:''}`;
-  el.classList.add('thin');el.parentNode.appendChild(n);
+  el.style.display='none';el.parentNode.appendChild(n);
   return n;
 }
 function dyCancelLP(){if(DYL){clearTimeout(DYL.t);DYL=null}}
