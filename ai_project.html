@@ -237,10 +237,6 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .rvr .bar{flex:1;min-width:40px;height:16px;background:rgba(var(--txc),.08);border-radius:8px;overflow:hidden}
 .rvr .bar i{display:block;height:100%;background:var(--c);border-radius:8px;box-shadow:inset 0 0 0 1px rgba(var(--txc),.3)}
 .rvr .hv{flex:none;width:52px;text-align:right}
-.rvd{display:flex;gap:6px;align-items:flex-end;height:112px;margin-top:12px}
-.rvd .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mut);gap:3px}
-.rvd .stk{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden}
-.rvd .stk i{display:block;width:100%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--txc),.25)}
 /* ===== v5: 主役は burlywood、gold と darkred は一部のアクセントだけ ===== */
 .top{border-bottom-color:var(--bw)}
 .logo{color:var(--bw)}
@@ -446,10 +442,11 @@ body.vm #habitBar{display:none}
 body.vm .vc.on{background:none;color:var(--tx);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
 .btn.pri{background:var(--bw);border-color:var(--bw);color:var(--onacc)}
 .cdot{display:inline-block;flex:none;width:14px;height:14px;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--txc),.25);vertical-align:-2px;margin-right:4px}
-.ccs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-.ctab{position:relative;height:42px;min-width:0;border-radius:8px;border:2px solid transparent;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--txc),.28);padding:0;color:var(--t);font-size:18px;font-weight:900;line-height:1}
+.ccs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+.ctab{position:relative;height:42px;min-width:0;border-radius:8px;border:2px solid transparent;background:var(--c);box-shadow:inset 0 0 0 1px rgba(var(--txc),.28);padding:0 26px 0 10px;color:var(--t);font-size:14px;font-weight:700;line-height:1.2;text-align:left}
+.ctab .ctn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctab.on{border-color:var(--tx)}
-.ctab.on::after{content:'✓'}
+.ctab.on::after{content:'✓';position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:16px;font-weight:900}
 .dows{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .dows .chip{padding:10px 0;text-align:center;min-width:0}
 /* 記録画面 */
@@ -519,7 +516,7 @@ body.vm .vc.on{color:var(--tx);border-color:var(--sea);box-shadow:inset 0 0 0 1p
 .cdot{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(var(--rimc),.5)}
 .ctab{border:1px solid rgba(var(--rimc),.45);box-shadow:none}
 .ctab.on{border:2px solid var(--tx)}
-.rvr .bar i,.rvd .stk i{box-shadow:inset 0 0 0 1px rgba(var(--rimc),.4)}
+.rvr .bar i{box-shadow:inset 0 0 0 1px rgba(var(--rimc),.4)}
 /* 小見出し・飾り */
 .rch b,.sgrp{letter-spacing:.1em}
 .rcb{border-bottom:1px solid var(--rule)}
@@ -668,6 +665,8 @@ body.dydrag #dyList{overflow-y:hidden}
 .cnr .cnl{flex:none;width:96px;font-size:13px}
 .cnr .cnl small{display:block;font-size:10px;color:var(--mut)}
 .cnr .cnin{flex:1;min-width:0;padding:8px 10px;font-size:16px}
+.cnr .cnfx{flex:1;min-width:0;padding:8px 10px;font-size:16px;color:var(--tx)}
+.cnr .cnfx small{font-size:11px;color:var(--mut);margin-left:6px}
 /* v20 ロックのカバー（画面を閉じた瞬間・起動直後に中身を隠す） */
 #lkCv{display:none;position:fixed;inset:0;z-index:500;background:#000;color:#deb887;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-size:18px;letter-spacing:.08em}
 #lkCv img{border-radius:22px}
@@ -874,7 +873,9 @@ const CATS={orange:{n:'橙'},brown:{n:'茶'},navy:{n:'紺'},blue:{n:'青'},green
 const USER_CATS=['gray','blue','navy','green'];
 /* v25 色ごとの分類名(手入力・最大8文字)。未入力の色は色名のまま */
 const CAT_NAME_MAX=8;
-const catName=k=>(S&&S.catNames&&S.catNames[k])||CATS[k].n;
+/* 橙=定型・茶=ToDo は名前を固定(設定で変えられない) */
+const FIXED_CAT_NAMES={orange:'定型',brown:'ToDo'};
+const catName=k=>FIXED_CAT_NAMES[k]||(S&&S.catNames&&S.catNames[k])||CATS[k].n;
 /* 廃止した色は近い色へ自動で変える */
 const OLD_CAT={beige:'gray',yellow:'blue',wisteria:'navy'};
 /* v11 以前のラベル(授業・バイトなど)は、近い色へ自動で変える */
@@ -1561,7 +1562,7 @@ $('#mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 const catChips=()=>{
   const ed=SH&&SH.edit&&SH.edit.type==='event'?S.events.find(x=>x.id===SH.edit.id):null;
   if(ed&&(ed.tid||ed.todo))return `<div class="lbl">色</div><div class="hint">${ed.tid?'定型から作った予定は橙':'ToDoから作った予定は茶'}で固定です。</div>`;
-  return `<div class="lbl">色</div><div class="ccs">${USER_CATS.map(k=>`<button type="button" class="ctab c-${k}" data-cat="${k}" aria-label="${CATS[k].n}" title="${CATS[k].n}"></button>`).join('')}</div>`;
+  return `<div class="lbl">色</div><div class="ccs">${USER_CATS.map(k=>`<button type="button" class="ctab c-${k}" data-cat="${k}" aria-label="${esc(catName(k))}" title="${esc(catName(k))}"><span class="ctn">${esc(catName(k))}</span></button>`).join('')}</div>`;
 };
 const MEMO_F=`<div class="lbl lblr">メモ<button type="button" class="mic sm mmic" aria-label="メモを音声入力">音声</button></div><textarea class="in memo" id="f-memo" rows="3" maxlength="600" autocomplete="off"></textarea>`;
 function buildFields(){
@@ -1783,8 +1784,8 @@ function mgrLook(){
   const tpf=themePref();
   return `<div class="lbl">配色</div><div class="chips">${[['auto','自動'],['am','朝(ベージュ)'],['pm','昼(ラベンダー)'],['night','夜(黒)']].map(([v,l])=>`<button class="chip${tpf===v?' on':''}" data-th="${v}">${l}</button>`).join('')}</div>`+
     `<div class="hint">${tpf==='auto'?'時間帯で自動で切り替わります(朝6時・昼12時・夜18時)。上から選ぶと、その配色に固定されます。':'選んだ配色に固定しています。「自動」で時間帯の切り替えに戻ります。'}この設定はこの端末だけに保存されます。</div>`+
-    `<div class="lbl">色の名前（${CAT_NAME_MAX}文字まで）</div><div class="hint">予定の色ごとに、好きな名前を付けられます。振り返りの「週の達成度」に表示されます。空欄のときは色の名前のままです。</div>`+
-    Object.keys(CATS).map(k=>`<label class="cnr"><i class="cdot c-${k}"></i><span class="cnl">${CATS[k].n}<small>${CAT_NOTE[k]||''}</small></span><input class="in cnin" type="text" data-cn="${k}" maxlength="${CAT_NAME_MAX}" autocomplete="off" placeholder="${CATS[k].n}" value="${esc((S.catNames&&S.catNames[k])||'')}"></label>`).join('');
+    `<div class="lbl">色の名前（${CAT_NAME_MAX}文字まで）</div><div class="hint">予定の色ごとに、好きな名前を付けられます。振り返りの「週の達成度」と、予定を追加するときの色タブに表示されます。空欄のときは色の名前のままです。橙（定型）と茶（ToDo）は固定です。</div>`+
+    Object.keys(CATS).map(k=>FIXED_CAT_NAMES[k]?`<div class="cnr"><i class="cdot c-${k}"></i><span class="cnl">${CATS[k].n}<small>${CAT_NOTE[k]||''}</small></span><span class="cnfx">${esc(FIXED_CAT_NAMES[k])}<small>（固定）</small></span></div>`:`<label class="cnr"><i class="cdot c-${k}"></i><span class="cnl">${CATS[k].n}<small>${CAT_NOTE[k]||''}</small></span><input class="in cnin" type="text" data-cn="${k}" maxlength="${CAT_NAME_MAX}" autocomplete="off" placeholder="${CATS[k].n}" value="${esc((S.catNames&&S.catNames[k])||'')}"></label>`).join('');
 }
 function mgrTpl(){
   let h='';
@@ -2133,11 +2134,6 @@ function weekHTML(ws){
     const pl=st.byPlan[k]||0,ac=st.byAct[k]||0;if(!pl)return;
     h+=`<div class="rvr"><i class="cdot c-${k}"></i><span class="nm">${esc(catName(k))}</span><div class="bar c-${k}"><u style="width:${pl/max*100}%"></u><i style="width:${ac/max*100}%"></i></div><span class="hv">${fh(ac)} / ${fh(pl)}</span></div>`;
   });
-  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0),dmax=Math.max(1,...st.day.map(sum));
-  h+=`<div class="rvd">`+st.day.map((o,i)=>{
-    const t=sum(o);
-    return `<div class="col"><div class="stk" style="height:${t/dmax*80}px">${Object.entries(o).map(([k,m])=>`<i class="c-${k}" style="height:${m/t*100}%"></i>`).join('')}</div>${WD[i]}</div>`;
-  }).join('')+`</div>`;
   const done=S.todos.filter(t=>t.done&&t.doneAt>=ws.getTime()&&t.doneAt<addDays(ws,7).getTime()).length;
   h+=`<div style="text-align:center;margin-top:12px;font-size:15px">ToDo完了 ${done}</div>`;
   return h;
